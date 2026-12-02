@@ -4,6 +4,7 @@ import { MINI_GAMES } from '../games';
 import { Countdown } from '../games/Countdown';
 import { Panel } from '../ui/Panel';
 import { TimedBar } from '../ui/TimedBar';
+import { TIMING } from '../battle/types';
 import { Button } from '../ui/Button';
 import { Pea } from '../pea/Pea';
 import { GameIcon } from '../games/GameIcon';
@@ -12,7 +13,7 @@ import './gametest.css';
 
 type Phase = 'intro' | 'play' | 'result';
 
-const INTRO_MS = 2500;
+const INTRO_MS = TIMING.instructionsMs;
 const COUNTDOWN_MS = 3000;
 
 const GOALS: Record<GameId, [number, number]> = {

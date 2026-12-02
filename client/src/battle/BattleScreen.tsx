@@ -132,6 +132,7 @@ function Intro({ b }: { b: BattleState }) {
 
 function Instr({ round }: { round: BattleRound }) {
   const g = GAMES[round.gameId];
+  const from = round.spinAt + TIMING.spinMs;
   return (
     <div className="bcenter">
       <Panel title={g.name}>
@@ -142,7 +143,7 @@ function Instr({ round }: { round: BattleRound }) {
           <p>{g.instructions}</p>
           <p className="gt__meta">{g.scoreDirection === 'lower' ? 'Mniej = lepiej' : 'Więcej = lepiej'}</p>
           {/* pełny chwilę przed odliczaniem — żeby było widać, że doszedł do końca */}
-          <TimedBar startAt={toLocal(round.spinAt + TIMING.spinMs)} durationMs={TIMING.instructionsMs - 200} />
+          <TimedBar startAt={toLocal(from)} durationMs={round.startAt - TIMING.countdownMs - from - 200} />
         </div>
       </Panel>
     </div>

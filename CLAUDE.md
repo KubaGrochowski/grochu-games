@@ -28,10 +28,10 @@ Webowa gra multiplayer (2–5 osób): pojedynki znajomych w losowe minigry, 5 ru
 - [x] 1. Monorepo + design system + katalog komponentów
 - [x] 2. `<Pea />` w SVG — `client/src/pea/` (kształty oczu morfowane przez Motion, skiny, punkty zaczepienia `anchors.ts`)
 - [x] 3. Minigra Refleks + odliczanie 3-2-1-GO — `client/src/games/` (rejestr `index.ts`, metadane i zakresy wyników w `shared/src/games.ts`), tester offline `#/gra/<id>`
-- [x] 4. Supabase: konta, profile z nickiem i tagiem — schemat `supabase/migrations/0001_init.sql` (RLS: klient tylko czyta; profil przez RPC `create_profile`), seed `supabase/seed_items.sql` (`npm run db:items -w server`, generowany z `shared/src/items.ts`), klient `client/src/auth/`. Logowanie: magic link (Google jeszcze nie włączony w projekcie).
+- [x] 4. Supabase: konta, profile z nickiem i tagiem — schemat `supabase/migrations/0001_init.sql` (RLS: klient tylko czyta; profil przez RPC `create_profile`), seed `supabase/seed_items.sql` (`npm run db:items -w server`, generowany z `shared/src/items.ts`), klient `client/src/auth/`. Logowanie: patrz „Publikacja”.
   - Ten projekt Supabase NIE nadaje automatycznie GRANT-ów nowym tabelom — każda nowa tabela w migracji potrzebuje jawnego `grant select ... to authenticated` (patrz `0002_grants.sql`), inaczej „permission denied”.
 - [x] 5. Połączenia — DECYZJA: przez funkcje w bazie (RPC, `0003_connections.sql`) + Supabase Realtime, nie przez serwer gry (działa na GitHub Pages bez serwera). Klient: `client/src/social/`, ekran `#/znajomi`, link `#/dodaj/<kod>` (kod przeżywa logowanie przez localStorage). Obecność (etap 6) i bitwy (etap 7) też poszły bez serwera gry.
-  - Wbudowany SMTP Supabase ma bardzo niski limit maili/h. Do testów na wielu kontach: konta z hasłem tworzone ręcznie w panelu (Auto Confirm) + formularz „Tryb deweloperski” w logowaniu (tylko `import.meta.env.DEV`, wycinany z buildu). Na produkcję: własny SMTP.
+  - Wbudowany SMTP Supabase ma bardzo niski limit maili/h. Do testów na wielu kontach: konta z hasłem (zwykły formularz logowania).
 - [x] 6. Ekran główny (Polana Pojedynków) — `client/src/screens/home/` (powłoka `Home.tsx` z 5 stronami przewijanymi palcem, `Polana.tsx`, `BattlePicker.tsx`, `Mascot.tsx`, `PlayerCard.tsx`, `Ranking.tsx`). Routing: `#/`, `#/skrzynki`, `#/szafa`, `#/znajomi`, `#/ranking`; katalog pod `#/katalog`.
   - Obecność online: Supabase Realtime Presence, kanał `grochu:presence` (`client/src/social/usePresence.tsx`), status „w grze” na trasach `#/gra/…`.
   - Tryb demo bez logowania: `http://localhost:5173/?demo` (tylko dev, `client/src/lib/demo.ts`, wycinany z buildu).
@@ -77,6 +77,7 @@ Baza: `supabase/migrations/0010_tweaks.sql` (ponowne uruchomienie 0005/0007/0008
 
 ### Minigry i płynność (baza: `supabase/migrations/0011_games.sql`; ponowne 0004 cofa → potem 0006 i 0011)
 - Każda gra trwa do końca paska czasu, nigdy krócej. Refleks: próby do końca czasu, wynik = średnia. „Ile ich?”: najwyżej 10 świetlików, rundy do końca czasu, wynik = ile trafionych (więcej = lepiej).
+- Ładowanie minigry (opis + pasek przed 3-2-1) trwa 8 s: `0012_loading.sql` (ponowne 0004 cofa) i `TIMING.instructionsMs`.
 - Paski, które się zapełniają: `client/src/ui/TimedBar.tsx` (animacja CSS), nie szerokość liczona w Reakcie — spóźniała się i urywała przed końcem.
 - Simon zaczyna od 4 (`SIMON.startLen`). Matma: wybór z dwóch wyników, 100 różnych działań, pomyłka = −1 (inaczej opłaca się klikać na ślepo).
 - Literki usunięte z klienta; w bazie zostaje wyłączony wiersz (wskazują na niego dawne rundy).
@@ -86,4 +87,4 @@ Baza: `supabase/migrations/0010_tweaks.sql` (ponowne uruchomienie 0005/0007/0008
 ## Publikacja
 - Repo: https://github.com/KubaGrochowski/grochu-games (publiczne), strona: https://kubagrochowski.github.io/grochu-games/. Push do `main` = automatyczna publikacja (`.github/workflows/pages.yml`).
 - Adres i klucz publiczny Supabase są w zmiennych repozytorium (Actions → Variables). `service_role` nigdy nie trafia do repo ani do zmiennych.
-- Przycisk „Zaloguj przez Google” pokazuje się tylko przy `VITE_GOOGLE_LOGIN=true`.
+- Logowanie: e-mail + hasło (DECYZJA użytkownika, bez Google). Wymaga wyłączonego „Confirm email” w Supabase → Auth → Email, bo wbudowana poczta nie wysyła maili do znajomych. „Nie pamiętam hasła” wysyła link, więc znajomym zadziała dopiero po podłączeniu własnego SMTP. Zmiana hasła: koło zębate → „Zmień hasło” (`auth/PasswordModal.tsx`).

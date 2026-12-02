@@ -63,11 +63,12 @@ export interface BattleState {
   rounds: BattleRound[];
 }
 
-/** Oś rundy — te same liczby co w 0004_battles.sql. */
+/** Oś rundy — te same liczby co w 0004_battles.sql i 0012_loading.sql. */
 export const TIMING = {
   introMs: 2500,
   spinMs: 3000,
-  instructionsMs: 3000,
+  /** Ładowanie minigry: opis i pasek. W bitwie długość paska wynika z czasów bazy. */
+  instructionsMs: 8000,
   countdownMs: 3000,
   resultsMs: 5000,
   /** Jak długo groszek trzyma minę pokazaną ręcznie. */

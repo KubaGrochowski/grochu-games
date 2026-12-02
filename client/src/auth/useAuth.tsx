@@ -27,9 +27,11 @@ interface AuthState {
   /** Załóż przedmiot albo zdejmij (null). Widać od razu; błąd zapisu cofa zmianę. */
   equip: (slot: Slot, itemId: string | null) => Promise<void>;
   error: string | null;
-  signInWithEmail: (email: string) => Promise<void>;
-  signInWithGoogle: () => Promise<void>;
-  /** Tylko do testów lokalnych (konta utworzone ręcznie w panelu Supabase). */
+  /** true = od razu zalogowany; false = Supabase czeka na potwierdzenie maila (opcja „Confirm email”). */
+  signUp: (email: string, password: string) => Promise<boolean>;
+  /** Link jednorazowy dla istniejącego konta („Nie pamiętam hasła”). */
+  sendLoginLink: (email: string) => Promise<void>;
+  setPassword: (password: string) => Promise<void>;
   signInWithPassword: (email: string, password: string) => Promise<void>;
   signOut: () => Promise<void>;
   createProfile: (nick: string) => Promise<void>;
@@ -75,11 +77,18 @@ export function authErrorMessage(e: unknown): string {
   if (msg.includes('create_profile') && msg.includes('Could not find'))
     return 'Baza nie jest skonfigurowana — uruchom supabase/migrations/0001_init.sql.';
   if (msg.toLowerCase().includes('email rate limit'))
-    return 'Supabase wysłał już limit maili z linkiem na tę godzinę. Spróbuj później albo (lokalnie) zaloguj się hasłem.';
+    return 'Limit maili na tę godzinę się skończył — spróbuj później.';
   if (msg.toLowerCase().includes('rate limit')) return 'Za dużo prób — odczekaj chwilę i spróbuj ponownie.';
   if (msg.toLowerCase().includes('invalid login credentials')) return 'Zły e-mail albo hasło.';
-  if (msg.toLowerCase().includes('email not confirmed')) return 'To konto nie jest potwierdzone — zaznacz „Auto Confirm User” przy jego tworzeniu.';
-  if (msg.toLowerCase().includes('provider is not enabled')) return 'Logowanie przez Google nie jest jeszcze włączone w Supabase.';
+  if (msg.toLowerCase().includes('email not confirmed')) return 'Konto czeka na potwierdzenie — kliknij link z maila.';
+  if (msg.toLowerCase().includes('already registered')) return 'Ten e-mail ma już konto — zaloguj się.';
+  if (msg.toLowerCase().includes('signups not allowed')) return 'Nie ma konta z tym adresem.';
+  if (msg.toLowerCase().includes('different from the old')) return 'To jest Twoje obecne hasło — wpisz inne.';
+  if (msg.toLowerCase().includes('reauthentication') || msg.toLowerCase().includes('session missing'))
+    return 'Dla bezpieczeństwa wyloguj się, zaloguj ponownie i spróbuj jeszcze raz.';
+  if (msg.toLowerCase().includes('security purposes')) return 'Odczekaj minutę i spróbuj ponownie.';
+  if (msg.toLowerCase().includes('not authorized')) return 'Na ten adres nie możemy teraz wysłać maila.';
+  if (msg.toLowerCase().includes('password')) return 'To hasło jest za słabe — wymyśl dłuższe i trudniejsze.';
   if (msg.toLowerCase().includes('invalid') && msg.toLowerCase().includes('email')) return 'Ten adres e-mail wygląda na nieprawidłowy.';
   return msg;
 }
@@ -167,20 +176,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     lookRev,
     equip,
     error,
-    async signInWithEmail(email) {
-      if (!supabase) return;
-      const { error: e } = await supabase.auth.signInWithOtp({
+    async signUp(email, password) {
+      if (!supabase) return false;
+      const { data, error: e } = await supabase.auth.signUp({
         email,
+        password,
         options: { emailRedirectTo: window.location.origin + window.location.pathname },
       });
       if (e) throw new Error(authErrorMessage(e));
+      return !!data.session;
     },
-    async signInWithGoogle() {
+    async sendLoginLink(email) {
       if (!supabase) return;
-      const { error: e } = await supabase.auth.signInWithOAuth({
-        provider: 'google',
-        options: { redirectTo: window.location.origin + window.location.pathname },
+      const { error: e } = await supabase.auth.signInWithOtp({
+        email,
+        options: { shouldCreateUser: false, emailRedirectTo: window.location.origin + window.location.pathname },
       });
+      if (e) throw new Error(authErrorMessage(e));
+    },
+    async setPassword(password) {
+      if (!supabase) return;
+      const { error: e } = await supabase.auth.updateUser({ password });
       if (e) throw new Error(authErrorMessage(e));
     },
     async signInWithPassword(email, password) {

@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { AnimatePresence, animate, motion, useMotionValue } from 'motion/react';
 import { BottomNav, type NavId } from '../../ui/BottomNav';
 import { ResourceCounter } from '../../ui/ResourceCounter';
@@ -7,6 +8,7 @@ import { FireflyIcon, GearIcon, SoundIcon } from '../../ui/icons';
 import { useToast } from '../../ui/Toast';
 import { Pea } from '../../pea/Pea';
 import { useAuth } from '../../auth/useAuth';
+import { PasswordModal } from '../../auth/PasswordModal';
 import { useConnections } from '../../social/useConnections';
 import { useReducedMotion } from '../../lib/motion';
 import { sfx } from '../../lib/sfx';
@@ -32,6 +34,7 @@ function TopBar({ onSwietliki }: { onSwietliki: () => void }) {
   const [open, setOpen] = useState(false);
   const [confirmOut, setConfirmOut] = useState(false);
   const [muted, setMuted] = useState(sfx.isMuted());
+  const [password, setPassword] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -109,6 +112,18 @@ function TopBar({ onSwietliki }: { onSwietliki: () => void }) {
                   Katalog komponentów
                 </Button>
               )}
+              <Button
+                variant="light"
+                size="sm"
+                block
+                role="menuitem"
+                onClick={() => {
+                  setOpen(false);
+                  setPassword(true);
+                }}
+              >
+                Zmień hasło
+              </Button>
               {confirmOut ? (
                 <Button size="sm" block role="menuitem" onClick={() => void auth.signOut()}>
                   Na pewno wylogować?
@@ -122,6 +137,7 @@ function TopBar({ onSwietliki }: { onSwietliki: () => void }) {
           )}
         </AnimatePresence>
       </span>
+      {createPortal(<AnimatePresence>{password && <PasswordModal onClose={() => setPassword(false)} />}</AnimatePresence>, document.body)}
     </header>
   );
 }
