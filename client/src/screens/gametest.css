@@ -1,0 +1,99 @@
+.gt {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  max-width: 560px;
+  height: 100vh;
+  height: 100dvh;
+  margin: 0 auto;
+  padding: calc(10px + var(--safe-top)) 16px calc(16px + var(--safe-bottom));
+}
+.gt__bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 10px;
+}
+.gt__title {
+  flex: 1;
+  font-size: 26px;
+}
+.gt__seed {
+  font-size: 10px;
+  color: var(--text-dim);
+}
+.gt__arena {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+.gt__center {
+  display: grid;
+  place-items: center;
+  height: 100%;
+}
+.gt__center .panel {
+  width: 100%;
+}
+.gt__intro {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+  font-size: 17px;
+}
+.gt__intro p {
+  margin: 0;
+}
+.gt__intro .progress {
+  width: 100%;
+  margin-top: 8px;
+}
+.gt__meta {
+  font-size: 13px;
+  color: var(--ui-gray-3);
+}
+.gt__game {
+  position: relative;
+  height: 100%;
+}
+.gt__overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  padding: 0 8px;
+  background: rgba(14, 13, 18, 0.55);
+  border-radius: 20px;
+}
+.gt__overlay .panel {
+  width: 100%;
+}
+.gt__result {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.gt__score {
+  font-size: 54px;
+  color: var(--ui-text);
+}
+.gt__score small {
+  font-size: 22px;
+  color: var(--ui-gray-3);
+}
+.gt__verdict {
+  font-weight: 900;
+  color: var(--ui-forest);
+}
+.gt__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 10px;
+}

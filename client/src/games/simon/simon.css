@@ -1,0 +1,70 @@
+.simon {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 12px;
+}
+.simon__top {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 76px;
+}
+.simon__text {
+  margin: 0;
+  min-width: 130px;
+  font-size: 24px;
+}
+.simon__pads {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  max-width: 420px;
+  max-height: 420px;
+  margin: auto;
+  display: grid;
+  grid-template: minmax(0, 1fr) minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+}
+.simon__pad {
+  position: relative;
+  min-height: 0;
+  padding: 10px;
+  border: 3px solid var(--outline);
+  border-radius: 24px;
+  background: var(--surface);
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 90ms;
+}
+.simon__pad::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 20px;
+  background: radial-gradient(circle, var(--c), transparent 72%);
+  opacity: 0;
+  transition: opacity 120ms;
+}
+.simon__pad svg {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  opacity: 0.4;
+  transition: opacity 120ms;
+}
+.simon__pads.is-active .simon__pad svg {
+  opacity: 0.6;
+}
+.simon__pad.is-lit {
+  transform: scale(1.04);
+  border-color: var(--c);
+}
+.simon__pad.is-lit::before {
+  opacity: 0.75;
+}
+.simon__pads .simon__pad.is-lit svg {
+  opacity: 1;
+}

@@ -1,0 +1,89 @@
+# Grochu Games
+
+Webowa gra multiplayer (2–5 osób): pojedynki znajomych w losowe minigry, 5 rund, podium, skrzynki z kosmetykami groszka.
+
+**Pełna specyfikacja: [docs/spec.md](docs/spec.md) — źródło prawdy, Z WYJĄTKIEM zmian z sekcji „Poprawki po etapie 14” niżej (mają pierwszeństwo).** Ignoruj stare wersje specu (Groszkowy Arcade, Wojna w Ogródku, neon, drewno, Luckiest Guy, 3D).
+
+## Struktura
+- `shared/` — typy, przedmioty (`items.ts`), seedowany RNG `mulberry32` (`rng.ts`). Importowany jako `@grochu/shared` (źródła TS, bez builda).
+- `client/` — Vite + React + TS + Motion. Design system w `client/src/ui/`, tokeny w `client/src/styles/tokens.css`. Katalog komponentów: `client/src/screens/Catalog.tsx` (strona startowa do etapu 6). Tło świata: `client/src/world/`.
+- `server/` — Node + TS (tsx). Socket.IO dochodzi od etapu 5/7.
+
+## Komendy
+- `npm run dev` — klient na http://localhost:5173
+- `npm run dev:server` — serwer na http://localhost:3001 (`/health`)
+- `npm run typecheck` — wszystkie paczki
+- `npm run build` — build klienta
+
+## Zasady
+- Cały tekst UI po polsku. Mobile-first. 60 fps w minigrach.
+- UI = dwa leśne kolory: kora brzozy (`--ui-birch*`, `--ui-gray-*`) i zieleń paproci (`--ui-forest*`); `--ui-berry` tylko na ostrzeżenia i licznik powiadomień. Warianty przycisków: `primary` / `light` / `gray`; świat gry i postacie = nocne kolory (`--bg-*`, `--pea*`, `--firefly`…).
+- Nagłówki/przyciski/liczby: Baloo 2 800 (token `--font-display`; ma wszystkie polskie znaki); tekst: Nunito 700/800; liczby `tabular-nums`.
+- Respektuj `prefers-reduced-motion` (hook `useReducedMotion` w `client/src/lib/motion.ts`).
+- Groszek to oryginalna postać — nie upodabniaj do istniejących postaci z gier. Żadnych grafik/logotypów z innych gier.
+- Ekran stały: bez przybliżania palcami (`client/src/lib/noZoom.ts` + viewport + `touch-action` w `base.css`).
+- Waluta, inventory, skrzynki — tylko serwer (RLS: klient tylko czyta). Losowanie skrzynek kryptograficznym RNG na serwerze.
+
+## Postęp (sekcja 1.11 specu)
+- [x] 1. Monorepo + design system + katalog komponentów
+- [x] 2. `<Pea />` w SVG — `client/src/pea/` (kształty oczu morfowane przez Motion, skiny, punkty zaczepienia `anchors.ts`)
+- [x] 3. Minigra Refleks + odliczanie 3-2-1-GO — `client/src/games/` (rejestr `index.ts`, metadane i zakresy wyników w `shared/src/games.ts`), tester offline `#/gra/<id>`
+- [x] 4. Supabase: konta, profile z nickiem i tagiem — schemat `supabase/migrations/0001_init.sql` (RLS: klient tylko czyta; profil przez RPC `create_profile`), seed `supabase/seed_items.sql` (`npm run db:items -w server`, generowany z `shared/src/items.ts`), klient `client/src/auth/`. Logowanie: magic link (Google jeszcze nie włączony w projekcie).
+  - Ten projekt Supabase NIE nadaje automatycznie GRANT-ów nowym tabelom — każda nowa tabela w migracji potrzebuje jawnego `grant select ... to authenticated` (patrz `0002_grants.sql`), inaczej „permission denied”.
+- [x] 5. Połączenia — DECYZJA: przez funkcje w bazie (RPC, `0003_connections.sql`) + Supabase Realtime, nie przez serwer gry (działa na GitHub Pages bez serwera). Klient: `client/src/social/`, ekran `#/znajomi`, link `#/dodaj/<kod>` (kod przeżywa logowanie przez localStorage). Obecność (etap 6) i bitwy (etap 7) też poszły bez serwera gry.
+  - Wbudowany SMTP Supabase ma bardzo niski limit maili/h. Do testów na wielu kontach: konta z hasłem tworzone ręcznie w panelu (Auto Confirm) + formularz „Tryb deweloperski” w logowaniu (tylko `import.meta.env.DEV`, wycinany z buildu). Na produkcję: własny SMTP.
+- [x] 6. Ekran główny (Polana Pojedynków) — `client/src/screens/home/` (powłoka `Home.tsx` z 5 stronami przewijanymi palcem, `Polana.tsx`, `BattlePicker.tsx`, `Mascot.tsx`, `PlayerCard.tsx`, `Ranking.tsx`). Routing: `#/`, `#/skrzynki`, `#/szafa`, `#/znajomi`, `#/ranking`; katalog pod `#/katalog`.
+  - Obecność online: Supabase Realtime Presence, kanał `grochu:presence` (`client/src/social/usePresence.tsx`), status „w grze” na trasach `#/gra/…`.
+  - Tryb demo bez logowania: `http://localhost:5173/?demo` (tylko dev, `client/src/lib/demo.ts`, wycinany z buildu).
+  - Modale renderuj przez portal do `body` — przesuwany pasek stron (transform) psuje `position: fixed`.
+- [x] 7. Zaproszenie do bitwy + synchronizacja rund — DECYZJA: „sędzią” jest baza (`supabase/migrations/0004_battles.sql`), nie serwer Socket.IO. Baza losuje minigrę i seed, wyznacza czasy rund (now()), waliduje wyniki (`minigames.score_min/max`), liczy 10/6/4/2/1. Rundy „pchają” klienci przez idempotentne `battle_tick` (blokada FOR UPDATE). Klient: `client/src/battle/` (`useBattle.tsx`, zegar bazy `clock.ts` — minigry dostają `startAt` przeliczony na Date.now()).
+  - Nowa minigra w bitwach = `enabled = true` w tabeli `minigames` (te same zakresy co `shared/src/games.ts`).
+  - Demo bitwy bez drugiego konta: `?demo` (boty w `battle/demoEngine.ts` odwzorowują logikę SQL; ustawienia → „Demo: wyzwanie od Oli”).
+  - Test SQL lokalnie: PGlite + namiastka `auth.uid()` (skrypt był w scratchpadzie sesji; łatwo odtworzyć).
+- [x] 8. Wyniki rundy, podium, zapis bitwy, waluta — `supabase/migrations/0005_rewards.sql` (`_award` w `_finish_battle`, `request_rematch`, `friends_ranking`, `head_to_head`, `my_recent_battles`). Klient: `battle/RoundResults.tsx`, `battle/Podium.tsx`, `screens/home/Ranking.tsx`, bilans w `PlayerCard.tsx`, wywołania przez `lib/rpc.ts` (demo/baza).
+  - Świetliki = suma punktów z rund; tylko pełna bitwa (5 rund): +20 wygrana, +10 pierwsza bitwa dnia, +5 rewanż. 11.+ bitwa dnia w tym samym składzie — połowa. Limit 600/dzień (dzień Europe/Warsaw). Kto wyszedł — 0 i miejsce za wszystkimi, którzy zostali.
+  - Rewanż: wszyscy, którzy zostali (min. 2), klikają „Rewanż” w ciągu 2 min; „Do ogródka” = głos „nie”.
+  - Demo (`demoEngine.ts`) odwzorowuje nagrody bez limitu dziennego i „tego samego składu”.
+- [x] 9. Ruletka — `client/src/battle/Roulette.tsx` (bęben w ramie z korzeni, rozmycie od prędkości, fake-out, rozbłysk + fala świetlików, groszki patrzą w górę). Pozycja liczona co klatkę (rAF, bez re-renderów) z `spinAt` bazy + plan z seeda rundy → u wszystkich identyczna. Oś czasu: zatrzymanie w 2350 ms z 3000 (`TIMING.spinMs`). Ikony gier: `client/src/games/GameIcon.tsx`. Dźwięki `clack`/`reveal` w `lib/sfx.ts`. Podgląd bez bitwy: katalog `#/katalog` → „Zakręć”.
+- [x] 10. Minigry (było 8, zostało 7 — Literki wycofane) — `client/src/games/<id>/`, rejestr `games/index.ts`. Plansze z seeda: `shared/src/minigames.ts`. Obudowa `games/kit/` (`GameShell`, `useGameClock`, `useFinishOnce` — wynik raz, przycięty do `scoreRange`; `Keypad`). Włączenie w bitwach: `supabase/migrations/0006_all_games.sql` (ponowne uruchomienie 0004 wyłącza nowe gry → uruchom też 0006). Tester `#/gra/<id>`, lista w katalogu. Typowe wyniki botów demo: `BOT_SCORES` w `demoEngine.ts`.
+- [x] 11. Szafa — `client/src/screens/home/Szafa.tsx`, zapis przez RPC `set_equipped` (`supabase/migrations/0007_wardrobe.sql`; skin i mina nie do zdjęcia). Tap w niezdobyty przedmiot = tylko przymiarka, nic nie zapisuje. `useAuth().equip` — zmiana widoczna od razu, zapisy w kolejce, błąd cofa.
+  - Wygląd na żywo: `lookRev` w Presence to tylko sygnał „odśwież” — znajomy dociąga wygląd z bazy (nie da się podrobić). Trwająca bitwa pobiera wygląd ze swojego stanu.
+  - Mina z Szafy: `pea/emote.ts` (`equippedEmote`) — intro, podium, karta gracza. Ręczne odpalanie miny w wynikach rundy (spec 1.6) jeszcze NIE zrobione.
+  - Przesunięcie strony palcem nie klika elementu pod spodem (`dragged` w `Home.tsx`).
+- [x] 12. Skrzynki — wszystko w bazie: `open_crate(p_crate, p_open)` w `supabase/migrations/0008_crates.sql` (cennik w tabeli `crates`, losowanie `_crypto_int` na bitach `gen_random_uuid()`, duplikaty, pity, limit 30/min). `p_open` = klucz klienta: ponowienie zwraca ten sam wynik bez drugiej opłaty. Te same liczby do UI: `shared/src/crates.ts` (zmiana → w obu miejscach).
+  - Klient: `client/src/crates/` (`Pod.tsx`, `CrateOpening.tsx`), strona `screens/home/Skrzynki.tsx`. Zwrot za duplikat doliczany do licznika dopiero w animacji (`settle`, zawsze przed kolejnym zakupem).
+  - Pity daje „co najmniej epicki” (legendarny dalej możliwy); licznik wspólny dla obu skrzynek.
+  - Demo: `?demo&los=legendary` (`common`/`rare`/`epic`) wymusza rzadkość.
+- [x] 13. Dodatki — szczegółowe rysunki SVG w `client/src/ui/ItemArt.tsx` (animacje spoczynkowe w `itemart.css`, tylko gdy `live`). Grafik AI NIE wygenerowano (konto Kling: 0 kredytów) — podmiana = wrzucić `client/src/assets/items/<id>.png` (zasady w README obok), bez zmian w kodzie. Dopasowanie do groszka: `LAYER_FIT` w `pea/anchors.ts`.
+  - Chwile specjalne: `<Pea special="win">` (okulary zjeżdżają, wyniki rundy), `special="podium"` (skrzydła podlatują, zerkanie na Rolgrosz). Podgląd: katalog → „Chwile specjalne dodatków”.
+  - Motion 11: elementy SVG (`motion.g`, `motion.ellipse`…) z animacją transform MUSZĄ mieć `initial`, inaczej transform w ogóle się nie wypisze.
+- [x] 14. Polish — ręczna mina: `supabase/migrations/0009_emotes.sql` (`show_emote`, pole `emote` w `battle_state`; ponowne uruchomienie 0005 cofa → uruchom też 0009), klient `battle/EmoteBar.tsx`.
+  - Dźwięki: synteza WebAudio w `lib/sfx.ts` zamiast Howlera (wyciszenie zapamiętane, kompresor, odblokowanie pierwszym dotykiem). Nagranie = `client/src/assets/sfx/<nazwa>.mp3` (README obok).
+  - Ograniczony ruch: `base.css` skraca wszystkie animacje CSS; jeśli animacja jest INFORMACJĄ (pasek czasu, gasnący świetlik) — dodaj klasę `needs-motion`.
+  - Telefony: sprawdzaj 320×568 z 5 graczami. Pola tekstowe min. 16 px (iPhone przybliża). Telefon bokiem w bitwie → „Obróć telefon” (`.brotate`).
+  - Build: `base: './'` (GitHub Pages w podfolderze), `Catalog` i `GameTest` ładowane leniwie, pozycja „Katalog” w menu tylko w dev.
+  - Etap potwierdzony przez użytkownika („Działa”). Przed publikacją zostało: własny SMTP, adres strony w Supabase → Auth → URL Configuration, wdrożenie na GitHub Pages (nie ma jeszcze repozytorium).
+
+## Poprawki po etapie 14 (decyzje użytkownika — ważniejsze niż spec)
+Baza: `supabase/migrations/0010_tweaks.sql` (ponowne uruchomienie 0005/0007/0008 cofa część → uruchom też 0010). Świeża baza: wszystkie migracje po kolei, a `seed_items.sql` NA KOŃCU (slot `eyes` powstaje dopiero w 0010).
+- Świetliki: 50 za wygraną pełną bitwę (remis = każdy zwycięzca 50), poza tym 0. Bez punktów, bonusu dnia i rewanżu. Limit 600/dzień i połowa od 11. bitwy w tym samym składzie zostały.
+- Jedna skrzynka: Strączek, 150 (kolejne dojdą później). Gwarancja epickiego po 20 dalej działa w bazie, ale UI o niej nie mówi.
+- Po otwarciu: rysunek, rzadkość, nazwa i JEDEN przycisk: „Odbierz” albo „Sprzedaj za X Świetlików” (nad duplikatem napis DUPLIKAT). Zwrot za duplikat baza dolicza już przy otwarciu.
+- Szafa: skin, oczy, mina, głowa, twarz, plecy. Nie ma ręki ani szyi (groszek nie ma rąk) — Rolgrosz i Łańcuch wycofane; ich wpisy w bazie zostały.
+- Oczy (`eyes_*`, `FREE_SLOTS`): darmowe, bez losowania; brak = czarne.
+- Nowe konto: tylko `skin_classic` i `emote_calm`.
+- Lobby: tylko wkurzony groszek gracza (jego własny wygląd, `Mascot.tsx`) i przycisk BATTLE. Aktywni znajomi dopiero po kliknięciu, w okienku `BattlePicker.tsx` (bez offline; zaproszenia do znajomych są na stronie Znajomi).
+- Ikony zakładek: własne, kolorowe SVG w `client/src/ui/NavIcons.tsx` (siatka 48×48); jednokolorowe ikony przycisków zostają w `ui/icons.tsx`.
+
+### Minigry i płynność (baza: `supabase/migrations/0011_games.sql`; ponowne 0004 cofa → potem 0006 i 0011)
+- Każda gra trwa do końca paska czasu, nigdy krócej. Refleks: próby do końca czasu, wynik = średnia. „Ile ich?”: najwyżej 10 świetlików, rundy do końca czasu, wynik = ile trafionych (więcej = lepiej).
+- Paski, które się zapełniają: `client/src/ui/TimedBar.tsx` (animacja CSS), nie szerokość liczona w Reakcie — spóźniała się i urywała przed końcem.
+- Simon zaczyna od 4 (`SIMON.startLen`). Matma: wybór z dwóch wyników, 100 różnych działań, pomyłka = −1 (inaczej opłaca się klikać na ślepo).
+- Literki usunięte z klienta; w bazie zostaje wyłączony wiersz (wskazują na niego dawne rundy).
+- Wydajność: duże warstwy SVG tła są nieruchome w środku (animacja w nich przerysowuje cały ekran); w trakcie gry tło stoi (`world/calm.ts`); ruch spoczynkowy groszka w `pea/pea.css`, nie w Motion; cząsteczki kopiują `fx/glowSprite.ts`; bez `backdrop-filter` i bez `filter: blur` zmienianego co klatkę.
+- `BattleScreen` przerysowuje się przy zmianie fazy (`usePhase`), nie co 100 ms; element minigry jest stały przez całą rundę. Nie dodawaj tam `useServerNow`.
+
+## Publikacja
+- Repo: https://github.com/KubaGrochowski/grochu-games (publiczne), strona: https://kubagrochowski.github.io/grochu-games/. Push do `main` = automatyczna publikacja (`.github/workflows/pages.yml`).
+- Adres i klucz publiczny Supabase są w zmiennych repozytorium (Actions → Variables). `service_role` nigdy nie trafia do repo ani do zmiennych.
+- Przycisk „Zaloguj przez Google” pokazuje się tylko przy `VITE_GOOGLE_LOGIN=true`.

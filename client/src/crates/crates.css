@@ -1,0 +1,285 @@
+/* ════ Strona Skrzynki ════ */
+.crates {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 10px 14px 22px;
+}
+.crate {
+  padding: 14px 16px 12px;
+  border: 2.5px solid var(--pea-shadow);
+  border-radius: 20px;
+  background: radial-gradient(90% 90% at 25% 35%, color-mix(in srgb, var(--pea) 26%, transparent), transparent 70%), linear-gradient(var(--surface), var(--bg-deep));
+  box-shadow: 0 5px 0 var(--outline);
+}
+.crate__main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.crate__main .pod {
+  flex: none;
+}
+.crate__buy {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+}
+.crate__name {
+  margin: 0;
+  font-size: 22px;
+  text-align: center;
+}
+.crate__bar {
+  display: flex;
+  gap: 2px;
+  height: 8px;
+  margin-top: 12px;
+  border-radius: 99px;
+  overflow: hidden;
+}
+.crate__bar i {
+  flex: 1 1 0;
+  min-width: 4px;
+}
+.crate__odds {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 11px;
+  font-weight: 800;
+  text-align: center;
+  color: var(--text);
+}
+.crate__odds b {
+  display: block;
+  font-size: 15px;
+}
+.crates__info {
+  padding: 12px 16px;
+  border: 2px solid var(--ui-gray-2);
+  border-radius: 18px;
+  background: var(--ui-birch);
+  color: var(--ui-text);
+  font-size: 14px;
+  text-align: center;
+}
+.crates__info p {
+  margin: 0;
+}
+.crates__dup {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 6px;
+  font-size: 13px;
+}
+.crates__dup span {
+  flex: 1 0 100%;
+}
+.crates__dup b {
+  padding: 1px 8px;
+  border-radius: 99px;
+  background: var(--bg-deep);
+}
+
+/* ════ Otwieranie — pełny ekran, ciemność ════ */
+.crateopen {
+  position: fixed;
+  inset: 0;
+  z-index: 30; /* nad ogródkiem, pod wyzwaniem do bitwy (40) */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  overflow: hidden;
+  padding: calc(12px + var(--safe-top)) 16px calc(18px + var(--safe-bottom));
+  background: radial-gradient(80% 50% at 50% 40%, #2a2936, #111016 75%);
+  user-select: none;
+  -webkit-user-select: none;
+}
+.crateopen .particle-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.crateopen__top {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 52px;
+}
+.crateopen__counter {
+  margin-left: auto;
+}
+.crateopen__stage {
+  position: relative;
+  flex: 1;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 220px;
+  perspective: 800px;
+}
+.crateopen__stage > * {
+  grid-area: 1 / 1;
+}
+.crateopen__pod {
+  position: relative;
+  padding: 40px 20px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  outline-offset: -20px;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.crateopen__pod:disabled {
+  cursor: default;
+}
+.crateopen__shake {
+  display: block;
+}
+.crateopen__shake.is-breathing .pod {
+  animation: pod-breathe 2.4s ease-in-out infinite;
+}
+@keyframes pod-breathe {
+  50% {
+    transform: translateY(-6px) scale(1.02);
+  }
+}
+.crateopen__item {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+.crateopen__rays {
+  width: 420px;
+  height: 420px;
+  border-radius: 50%;
+  background: repeating-conic-gradient(color-mix(in srgb, var(--ray) 32%, transparent) 0 9deg, transparent 9deg 30deg);
+  -webkit-mask-image: radial-gradient(circle, #000 15%, transparent 68%);
+  mask-image: radial-gradient(circle, #000 15%, transparent 68%);
+  animation: rays-spin 24s linear infinite;
+}
+.crateopen__rays.is-still {
+  animation: none;
+}
+@keyframes rays-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.crateopen__flash {
+  position: relative;
+  z-index: 2;
+  width: 300px;
+  height: 300px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff8de, var(--firefly) 40%, transparent 70%);
+  pointer-events: none;
+}
+.crateopen__dark {
+  position: absolute;
+  inset: 0;
+  background: #000;
+}
+.crateopen__refund {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 56px;
+  color: var(--firefly);
+}
+.crateopen__info {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  width: 100%;
+  max-width: 400px;
+  min-height: 236px;
+  text-align: center;
+}
+.crateopen__card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.crateopen__rarity {
+  font-size: 13px;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.crateopen__name {
+  margin: 0;
+  font-size: 30px;
+}
+.crateopen__hint {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--text);
+}
+.crateopen__dots {
+  display: flex;
+  gap: 8px;
+}
+.crateopen__dots i {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 2px solid var(--text-dim);
+}
+.crateopen__dots i.is-on {
+  background: var(--firefly);
+  border-color: var(--firefly);
+  box-shadow: 0 0 10px var(--firefly);
+}
+.crateopen__btns {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+.crateopen__fly {
+  position: fixed;
+  width: 12px;
+  height: 12px;
+  margin: -6px;
+  border-radius: 50%;
+  background: #fff8de;
+  box-shadow: 0 0 12px 4px var(--firefly);
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .crateopen__shake.is-breathing .pod,
+  .crateopen__rays {
+    animation: none;
+  }
+}
+.crateopen__dup {
+  padding: 4px 16px 3px;
+  border: 2.5px solid var(--outline);
+  border-radius: 99px;
+  background: var(--firefly);
+  color: var(--bg-deep);
+  font-size: 20px;
+  letter-spacing: 0.06em;
+  margin-bottom: 250px; /* tuż nad przedmiotem */
+  z-index: 1;
+}

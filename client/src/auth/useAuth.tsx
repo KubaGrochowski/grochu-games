@@ -1,0 +1,214 @@
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import type { Session } from '@supabase/supabase-js';
+import type { Slot } from '@grochu/shared';
+import { supabase } from '../lib/supabase';
+import type { PeaLook } from '../pea/Pea';
+import { rpc } from '../lib/rpc';
+import { DEMO, DEMO_ME, demoLook, demoWallet } from '../lib/demo';
+
+export interface Profile {
+  id: string;
+  nick: string;
+  tag: string;
+  swietliki: number;
+  pity_counter: number;
+  created_at: string;
+}
+
+type Status = 'no-config' | 'loading' | 'signed-out' | 'no-profile' | 'ready' | 'error';
+
+interface AuthState {
+  status: Status;
+  session: Session | null;
+  profile: Profile | null;
+  look: PeaLook;
+  /** Rośnie po każdej zmianie wyglądu zapisanej w bazie — sygnał dla znajomych (usePresence). */
+  lookRev: number;
+  /** Załóż przedmiot albo zdejmij (null). Widać od razu; błąd zapisu cofa zmianę. */
+  equip: (slot: Slot, itemId: string | null) => Promise<void>;
+  error: string | null;
+  signInWithEmail: (email: string) => Promise<void>;
+  signInWithGoogle: () => Promise<void>;
+  /** Tylko do testów lokalnych (konta utworzone ręcznie w panelu Supabase). */
+  signInWithPassword: (email: string, password: string) => Promise<void>;
+  signOut: () => Promise<void>;
+  createProfile: (nick: string) => Promise<void>;
+  refresh: () => Promise<void>;
+  /** Saldo / licznik gwarancji zwrócone przez bazę — do licznika bez ponownego pobierania profilu. */
+  patchProfile: (p: Partial<Pick<Profile, 'swietliki' | 'pity_counter'>>) => void;
+}
+
+const Ctx = createContext<AuthState | null>(null);
+
+/** Tłumaczy błędy Supabase/Postgresa na komunikaty po polsku. */
+export function authErrorMessage(e: unknown): string {
+  const msg = (e as { message?: string })?.message ?? String(e);
+  if (msg.includes('invalid_nick') || msg.includes('profiles_nick_check'))
+    return 'Nick: 3–16 znaków — litery (także polskie), cyfry i _.';
+  if (msg.includes('nick_taken')) return 'Ten nick jest bardzo oblegany — wybierz inny.';
+  if (msg.includes('profile_exists')) return 'Masz już profil.';
+  if (msg.includes('rate_limited')) return 'Za dużo zaproszeń — odczekaj chwilę.';
+  if (msg.includes('not_friends')) return 'Wyzwać możesz tylko znajomych.';
+  if (msg.includes('bad_invitees')) return 'Wybierz od 1 do 4 znajomych.';
+  if (msg.includes('already_in_battle')) return 'Jesteś już w trakcie bitwy.';
+  if (msg.includes('invite_expired')) return 'To wyzwanie już wygasło.';
+  if (msg.includes('nobody_accepted')) return 'Nikt jeszcze nie przyjął wyzwania.';
+  if (msg.includes('battle_not_found')) return 'Ta bitwa już się skończyła.';
+  if (msg.includes('rematch_expired')) return 'Czas na rewanż minął — wyzwij znajomych od nowa.';
+  if (msg.includes('round_closed')) return 'Za późno — runda już się skończyła.';
+  if (msg.includes('too_early')) return 'Runda jeszcze się nie zaczęła.';
+  if (msg.includes('score_out_of_range')) return 'Serwer odrzucił wynik (poza zakresem).';
+  if (msg.includes('round_scores')) return 'Wynik tej rundy już wysłany.';
+  if (msg.includes('no_games_enabled')) return 'Brak dostępnych minigier w bazie.';
+  if (msg.includes('not_enough_swietliki')) return 'Masz za mało Świetlików na tę skrzynkę.';
+  if (msg.includes('crates_too_fast')) return 'Za szybko! Odczekaj chwilę przed następną skrzynką.';
+  if (msg.includes('crate_not_found')) return 'Nie ma takiej skrzynki.';
+  if (msg.includes('item_not_owned')) return 'Nie masz jeszcze tego przedmiotu.';
+  if (msg.includes('bad_slot') || msg.includes('slot_required')) return 'Tego nie da się tu założyć.';
+  if (msg.includes('too_many_connections')) return 'Masz już maksymalną liczbę znajomych (200).';
+  if (msg.includes('cannot_add_self')) return 'To Twój własny groszek.';
+  if (msg.includes('player_not_found')) return 'Nie ma takiego gracza.';
+  if (msg.includes('request_not_found')) return 'To zaproszenie już nie istnieje.';
+  if (msg.includes('invite_not_found')) return 'Ten link-zaproszenie jest nieważny albo został zmieniony.';
+  if (msg.includes('Could not find the function')) return 'Baza nie jest zaktualizowana — uruchom najnowszą migrację z supabase/migrations.';
+  if (msg.includes('items_not_seeded')) return 'Baza nie ma przedmiotów — uruchom supabase/seed_items.sql.';
+  if (msg.includes('create_profile') && msg.includes('Could not find'))
+    return 'Baza nie jest skonfigurowana — uruchom supabase/migrations/0001_init.sql.';
+  if (msg.toLowerCase().includes('email rate limit'))
+    return 'Supabase wysłał już limit maili z linkiem na tę godzinę. Spróbuj później albo (lokalnie) zaloguj się hasłem.';
+  if (msg.toLowerCase().includes('rate limit')) return 'Za dużo prób — odczekaj chwilę i spróbuj ponownie.';
+  if (msg.toLowerCase().includes('invalid login credentials')) return 'Zły e-mail albo hasło.';
+  if (msg.toLowerCase().includes('email not confirmed')) return 'To konto nie jest potwierdzone — zaznacz „Auto Confirm User” przy jego tworzeniu.';
+  if (msg.toLowerCase().includes('provider is not enabled')) return 'Logowanie przez Google nie jest jeszcze włączone w Supabase.';
+  if (msg.toLowerCase().includes('invalid') && msg.toLowerCase().includes('email')) return 'Ten adres e-mail wygląda na nieprawidłowy.';
+  return msg;
+}
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [session, setSession] = useState<Session | null>(DEMO ? ({ user: { id: DEMO_ME.id } } as Session) : null);
+  const [profile, setProfile] = useState<Profile | null>(DEMO ? DEMO_ME : null);
+  const [look, setLook] = useState<PeaLook>(DEMO ? demoLook.current : {});
+  const [status, setStatus] = useState<Status>(DEMO ? 'ready' : supabase ? 'loading' : 'no-config');
+  const [error, setError] = useState<string | null>(null);
+
+  const loadProfile = useCallback(async (s: Session | null) => {
+    if (DEMO) {
+      setProfile({ ...DEMO_ME, swietliki: demoWallet.swietliki, pity_counter: demoWallet.pity });
+      return;
+    }
+    if (!supabase) return;
+    if (!s) {
+      setProfile(null);
+      setLook({});
+      setStatus('signed-out');
+      return;
+    }
+    const uid = s.user.id;
+    const [p, eq] = await Promise.all([
+      supabase.from('profiles').select('*').eq('id', uid).maybeSingle(),
+      supabase.from('equipped').select('slot, item_id').eq('user_id', uid),
+    ]);
+    if (p.error) {
+      setError(authErrorMessage(p.error));
+      setStatus('error');
+      return;
+    }
+    setProfile(p.data as Profile | null);
+    const l: PeaLook = {};
+    for (const row of (eq.data ?? []) as { slot: Slot; item_id: string }[]) {
+      l[row.slot] = row.item_id;
+    }
+    setLook(l);
+    setError(null);
+    setStatus(p.data ? 'ready' : 'no-profile');
+  }, []);
+
+  useEffect(() => {
+    if (!supabase || DEMO) return;
+    void supabase.auth.getSession().then(({ data }) => {
+      setSession(data.session);
+      void loadProfile(data.session);
+    });
+    const { data: sub } = supabase.auth.onAuthStateChange((event, s) => {
+      setSession(s);
+      // odśwież profil tylko przy zmianie użytkownika — nie przy odświeżeniu tokenu
+      if (event === 'SIGNED_IN' || event === 'SIGNED_OUT' || event === 'USER_UPDATED') {
+        window.setTimeout(() => void loadProfile(s), 0);
+      }
+    });
+    return () => sub.subscription.unsubscribe();
+  }, [loadProfile]);
+
+  const [lookRev, setLookRev] = useState(0);
+  const equipSeq = useRef(0);
+  const equipQueue = useRef<Promise<unknown>>(Promise.resolve());
+  const equip = async (slot: Slot, itemId: string | null) => {
+    const seq = ++equipSeq.current;
+    setLook((l) => ({ ...l, [slot]: itemId ?? undefined }));
+    // zapisy po kolei — w bazie zostaje to, co kliknięto jako ostatnie
+    const job = equipQueue.current.then(() => rpc<PeaLook>('set_equipped', { p_slot: slot, p_item: itemId }));
+    equipQueue.current = job.catch(() => undefined);
+    try {
+      const saved = await job;
+      if (seq === equipSeq.current) setLook(saved);
+      setLookRev(Date.now());
+    } catch (e) {
+      if (DEMO) setLook(demoLook.current);
+      else await loadProfile(session);
+      throw e;
+    }
+  };
+
+  const value: AuthState = {
+    status,
+    session,
+    profile,
+    look,
+    lookRev,
+    equip,
+    error,
+    async signInWithEmail(email) {
+      if (!supabase) return;
+      const { error: e } = await supabase.auth.signInWithOtp({
+        email,
+        options: { emailRedirectTo: window.location.origin + window.location.pathname },
+      });
+      if (e) throw new Error(authErrorMessage(e));
+    },
+    async signInWithGoogle() {
+      if (!supabase) return;
+      const { error: e } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: { redirectTo: window.location.origin + window.location.pathname },
+      });
+      if (e) throw new Error(authErrorMessage(e));
+    },
+    async signInWithPassword(email, password) {
+      if (!supabase) return;
+      const { error: e } = await supabase.auth.signInWithPassword({ email, password });
+      if (e) throw new Error(authErrorMessage(e));
+    },
+    async signOut() {
+      await supabase?.auth.signOut();
+    },
+    async createProfile(nick) {
+      if (!supabase) return;
+      const { error: e } = await supabase.rpc('create_profile', { p_nick: nick });
+      if (e) throw new Error(authErrorMessage(e));
+      await loadProfile(session);
+    },
+    refresh: () => loadProfile(session),
+    patchProfile: (p) => setProfile((old) => (old ? { ...old, ...p } : old)),
+  };
+
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}
+
+export function useAuth(): AuthState {
+  const v = useContext(Ctx);
+  if (!v) throw new Error('useAuth poza <AuthProvider>');
+  return v;
+}
+
+/** Walidacja nicka po stronie klienta (ta sama reguła co w bazie). */
+export const NICK_RE = /^[A-Za-z0-9_ĄĆĘŁŃÓŚŹŻąćęłńóśźż]{3,16}$/;

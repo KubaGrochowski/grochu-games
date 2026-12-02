@@ -1,0 +1,57 @@
+.klikacz__stage {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.klikacz__aura {
+  position: absolute;
+  width: 280px;
+  height: 280px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(232, 245, 200, 0.85), rgba(242, 209, 107, 0.35) 40%, transparent 70%);
+  transition: transform 160ms ease-out, opacity 160ms linear;
+  pointer-events: none;
+}
+.klikacz__pea {
+  position: relative;
+  transform-origin: 50% 85%;
+  pointer-events: none;
+}
+.klikacz__meter {
+  position: absolute;
+  right: 16px;
+  top: 16px;
+  bottom: 16px;
+  width: 12px;
+  border-radius: 6px;
+  background: rgba(233, 230, 238, 0.12);
+  overflow: hidden;
+}
+.klikacz__meter-fill {
+  height: 100%;
+  border-radius: 6px;
+  background: linear-gradient(var(--firefly), var(--pea));
+  transform-origin: bottom center;
+  transition: transform 120ms ease-out;
+}
+.klikacz__milestone {
+  position: absolute;
+  top: 18%;
+  font-size: 44px;
+  color: var(--firefly);
+  -webkit-text-stroke: 3px var(--outline);
+  paint-order: stroke fill;
+  pointer-events: none;
+}
+.klikacz__hint {
+  position: absolute;
+  bottom: 18px;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 22px;
+  pointer-events: none;
+}

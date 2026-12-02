@@ -1,0 +1,63 @@
+/* Ruch spoczynkowy groszka. W CSS, nie w JS: kilka groszków na ekranie nie zajmuje wtedy wątku głównego
+   i da się je zatrzymać jednym `animation-play-state` (strony poza ekranem, patrz home.css). */
+.pea-shadow,
+.pea-tendril,
+.pea-steam {
+  transform-box: fill-box;
+}
+.pea-shadow {
+  transform-origin: 50% 50%;
+  animation: pea-shadow 3s ease-in-out infinite;
+}
+.pea-float {
+  animation: pea-float 3s ease-in-out infinite;
+}
+.pea-fly {
+  animation: pea-fly 2.4s ease-in-out 1.9s infinite alternate;
+}
+.pea-tendril {
+  transform-origin: 0 100%;
+  animation: pea-tendril 3.4s ease-in-out infinite;
+}
+.pea-tear {
+  animation: pea-tear 2.8s linear infinite both;
+}
+.pea-steam {
+  transform-origin: 50% 100%;
+  animation: pea-steam 2.1s ease-out infinite both;
+}
+.pea-zzz {
+  animation: pea-zzz 2.6s ease-in-out infinite both;
+}
+@keyframes pea-shadow {
+  50% { transform: scaleX(0.9); }
+}
+@keyframes pea-float {
+  50% { transform: translateY(-2.6px); }
+}
+@keyframes pea-fly {
+  0% { transform: translateY(0); }
+  40% { transform: translateY(-15px); }
+  70% { transform: translateY(-10px); }
+  100% { transform: translateY(-15px); }
+}
+@keyframes pea-tendril {
+  0%, 100% { transform: rotate(-5deg); }
+  50% { transform: rotate(6deg); }
+}
+@keyframes pea-tear {
+  0% { opacity: 0; transform: translateY(0); }
+  12% { opacity: 1; transform: translateY(2px); }
+  63% { opacity: 1; transform: translateY(12px); }
+  79%, 100% { opacity: 0; transform: translateY(18px); }
+}
+@keyframes pea-steam {
+  0% { opacity: 0; transform: translateY(2px) scale(0.6); }
+  33% { opacity: 0.95; transform: translateY(-4px) scale(1); }
+  67%, 100% { opacity: 0; transform: translateY(-10px) scale(1.15); }
+}
+@keyframes pea-zzz {
+  0% { opacity: 0; transform: translateY(0); }
+  50% { opacity: 0.9; transform: translateY(-6px); }
+  100% { opacity: 0; transform: translateY(-12px); }
+}

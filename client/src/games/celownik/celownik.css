@@ -1,0 +1,67 @@
+.celownik__fly {
+  position: absolute;
+  width: 72px;
+  height: 72px;
+  margin: -36px 0 0 -36px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(242, 209, 107, 0.55), rgba(242, 209, 107, 0.12) 45%, transparent 70%);
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  animation-name: celownik-life;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+.celownik__core {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 22px;
+  height: 22px;
+  margin: -11px 0 0 -11px;
+  border-radius: 50%;
+  background: #fff4c8;
+  box-shadow: 0 0 14px 6px rgba(242, 209, 107, 0.75);
+  animation: celownik-flicker 0.5s ease-in-out infinite alternate;
+}
+/* zapala się z „pyknięciem”, potem powoli gaśnie i maleje */
+@keyframes celownik-life {
+  0% {
+    transform: scale(0.2);
+    opacity: 0;
+  }
+  10% {
+    transform: scale(1.15);
+    opacity: 1;
+  }
+  18% {
+    transform: scale(1);
+  }
+  100% {
+    transform: scale(0.45);
+    opacity: 0.25;
+  }
+}
+@keyframes celownik-flicker {
+  from {
+    opacity: 0.85;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.celownik__pea {
+  position: absolute;
+  left: 50%;
+  bottom: 6px;
+  transform: translateX(-50%);
+  pointer-events: none;
+  opacity: 0.9;
+}
+@media (prefers-reduced-motion: reduce) {
+  .celownik__core {
+    animation: none;
+  }
+}

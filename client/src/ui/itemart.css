@@ -1,0 +1,91 @@
+/* Animacje dodatków — tylko transform/opacity i tylko przy dużym, żywym groszku (klasa ia--live). */
+.ia {
+  overflow: visible;
+}
+.ia [class^='ia-'] {
+  transform-box: view-box;
+}
+.ia-sway {
+  transform-origin: 32px 10px;
+}
+.ia-sway-leaf {
+  transform-origin: 30px 56px;
+}
+.ia-hang {
+  transform-origin: 38px 17px;
+}
+.ia-wing-l {
+  transform-origin: 30px 38px;
+}
+.ia-wing-r {
+  transform-origin: 34px 38px;
+}
+.ia-wings {
+  transform-origin: 32px 38px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ia--live .ia-sway,
+  .ia--live .ia-sway-leaf,
+  .ia--live .ia-hang {
+    animation: ia-sway 3.2s ease-in-out infinite;
+  }
+  .ia--live .ia-warm {
+    animation: ia-warm 2.6s ease-in-out infinite;
+  }
+  .ia--live .ia-bug {
+    animation: ia-bug 3.2s ease-in-out infinite;
+  }
+  .ia--live .ia-wing-l,
+  .ia--live .ia-wing-r,
+  .ia--live .ia-wings {
+    animation: ia-flutter 1.5s ease-in-out infinite;
+  }
+  .ia--fast .ia-wing-l,
+  .ia--fast .ia-wing-r,
+  .ia--fast .ia-wings {
+    animation-duration: 0.36s;
+  }
+}
+@keyframes ia-sway {
+  0%,
+  100% {
+    transform: rotate(-4deg);
+  }
+  50% {
+    transform: rotate(4deg);
+  }
+}
+@keyframes ia-warm {
+  0%,
+  100% {
+    opacity: 0.7;
+  }
+  40% {
+    opacity: 1;
+  }
+  55% {
+    opacity: 0.82;
+  }
+}
+@keyframes ia-bug {
+  0%,
+  100% {
+    transform: translate(-2px, 2px);
+  }
+  30% {
+    transform: translate(2px, -2px);
+  }
+  65% {
+    transform: translate(1px, 3px);
+  }
+}
+@keyframes ia-flutter {
+  0%,
+  100% {
+    transform: scaleX(1);
+  }
+  50% {
+    transform: scaleX(0.8);
+  }
+}

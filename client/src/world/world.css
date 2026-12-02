@@ -1,0 +1,82 @@
+.world {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  background: var(--bg-deep);
+  pointer-events: none;
+}
+
+.world__layer {
+  position: absolute;
+  inset: -24px;
+  width: calc(100% + 48px);
+  height: calc(100% + 48px);
+  will-change: transform;
+}
+/* snop księżycowego światła padający na środek areny */
+.world__beam {
+  position: absolute;
+  left: 50%;
+  top: 18%;
+  width: 70%;
+  max-width: 520px;
+  height: 68%;
+  transform: translateX(-50%);
+  background: linear-gradient(180deg, rgba(232, 245, 200, 0.02) 0%, rgba(232, 245, 200, 0.1) 70%, rgba(232, 245, 200, 0.16) 100%);
+  clip-path: polygon(42% 0, 58% 0, 100% 100%, 0 100%);
+  opacity: 0.85;
+}
+.world__fireflies {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.world__mist {
+  position: absolute;
+  left: -20%;
+  width: 140%;
+  height: 22%;
+  bottom: 4%;
+  background: radial-gradient(50% 50% at 50% 50%, rgba(110, 143, 174, 0.26), rgba(110, 143, 174, 0));
+  animation: mist-drift 22s ease-in-out infinite alternate;
+}
+.world__mist--b {
+  bottom: -4%;
+  height: 18%;
+  opacity: 0.8;
+  animation-duration: 30s;
+  animation-direction: alternate-reverse;
+}
+@keyframes mist-drift {
+  from { transform: translateX(-6%); }
+  to { transform: translateX(6%); }
+}
+
+.world.is-calm .world__mist {
+  animation-play-state: paused;
+}
+
+.world__vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(120% 90% at 50% 45%, transparent 55%, rgba(8, 7, 12, 0.6) 100%);
+}
+
+.world__leaf {
+  position: absolute;
+  top: -40px;
+  width: 22px;
+  height: 22px;
+  opacity: 0.85;
+  animation: leaf-fall linear forwards;
+}
+@keyframes leaf-fall {
+  0% { transform: translate(0, 0) rotate(0deg); }
+  25% { transform: translate(40px, 25vh) rotate(90deg); }
+  50% { transform: translate(-20px, 50vh) rotate(200deg); }
+  75% { transform: translate(30px, 75vh) rotate(290deg); }
+  100% { transform: translate(-10px, 105vh) rotate(380deg); }
+}

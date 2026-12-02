@@ -1,0 +1,50 @@
+.matma {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.matma__top {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+.matma__eq {
+  font-size: 60px;
+  line-height: 1.1;
+}
+.matma__opts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  padding: 12px 12px 18px;
+}
+.matma__opt {
+  height: clamp(96px, 22vh, 150px);
+  border: 3px solid var(--ui-gray-2);
+  border-radius: 20px;
+  font-size: 52px;
+  color: var(--ui-text);
+  background: linear-gradient(var(--ui-birch), var(--ui-gray-1));
+  box-shadow: 0 6px 0 var(--ui-gray-2);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 60ms, box-shadow 60ms;
+}
+.matma__opt:active {
+  transform: translateY(5px);
+  box-shadow: 0 1px 0 var(--ui-gray-2);
+}
+.matma__opt.is-right {
+  color: var(--ui-text-light);
+  border-color: var(--ui-forest-dark);
+  background: var(--ui-forest);
+  box-shadow: 0 6px 0 var(--ui-forest-dark);
+}
+.matma__opt.is-wrong {
+  color: var(--ui-berry);
+  opacity: 0.55;
+}

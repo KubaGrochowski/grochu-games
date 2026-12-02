@@ -1,0 +1,92 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  min-height: 100%;
+}
+
+/* przewijanie tak, przybliżanie nie (patrz lib/noZoom.ts) */
+html,
+body {
+  touch-action: pan-x pan-y;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  background: var(--bg-deep);
+  color: var(--text);
+  font-family: var(--font-ui);
+  font-weight: 700;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 3px solid var(--ui-forest-light);
+  outline-offset: 3px;
+}
+
+/* ── Typografia display ── */
+.t-display {
+  font-family: var(--font-display);
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  line-height: 1.05;
+}
+
+/* jasny tekst z ciemnozielonym konturem — na zieleni paproci */
+.t-on-forest {
+  color: var(--ui-text-light);
+  -webkit-text-stroke: 2.5px var(--ui-forest-dark);
+  paint-order: stroke fill;
+  text-shadow: 0 3px 0 var(--ui-forest-dark);
+}
+
+/* biały tekst z ciemnym konturem — na ciemnym tle gry */
+.t-on-dark {
+  color: var(--ui-text-light);
+  -webkit-text-stroke: 3px var(--outline);
+  paint-order: stroke fill;
+  text-shadow: 0 3px 0 var(--outline);
+}
+
+.t-on-white {
+  color: var(--ui-text);
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* .needs-motion = animacja jest informacją (pasek czasu, gasnący świetlik), nie ozdobą */
+  *:not(.needs-motion),
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 120ms !important;
+  }
+}

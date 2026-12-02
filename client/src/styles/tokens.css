@@ -1,0 +1,53 @@
+:root {
+  /* ── UI: dwa leśne kolory — kora brzozy (tła) i zieleń paproci (akcje) ── */
+  --ui-birch: #f5f0de;
+  --ui-birch-mid: #ebe4cb;
+  --ui-gray-1: #e0d8bc; /* cieplejsze „szarości” brzozy */
+  --ui-gray-2: #c5ba97;
+  --ui-gray-3: #6c664f;
+  --ui-forest: #2f7d46;
+  --ui-forest-dark: #194d2c;
+  --ui-forest-light: #55a866;
+  --ui-berry: #a8402c; /* jarzębina — tylko ostrzeżenia: błąd, kończący się czas, licznik powiadomień */
+  --ui-text: #25261c;
+  --ui-text-light: #fffdf2;
+  --ui-green: #3fbf5f; /* kropka „online” */
+
+  /* ── Świat gry i postacie ── */
+  --bg-deep: #1c1b24;
+  --bg-mid: #262531;
+  --surface: #302f3c;
+  --outline: #0e0d12;
+  --pea: #8fbf5a;
+  --pea-light: #c7e39a;
+  --pea-shadow: #4f7a34;
+  --glow: #e8f5c8;
+  --firefly: #f2d16b;
+  --mist: #6e8fae;
+  --rose: #c46a7a;
+  --text: #e9e6ee;
+  --text-dim: #8d8a99;
+
+  /* ── Rzadkość ── */
+  --r-common: #8d8a99;
+  --r-rare: #6e9fd1;
+  --r-epic: #a784d6;
+  --r-legendary: #f2d16b;
+
+  /* ── Typografia ── */
+  --font-display: 'Baloo 2', 'Nunito', system-ui, sans-serif;
+  --font-ui: 'Nunito', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  /* ── Kształty ── */
+  --radius-btn: 16px;
+  --radius-panel: 18px;
+  --radius-pill: 999px;
+  --shadow-panel: 0 10px 30px rgba(0, 0, 0, 0.45), 0 2px 0 rgba(0, 0, 0, 0.15);
+
+  /* ── Ruch ── */
+  --ease-soft: cubic-bezier(0.45, 0, 0.25, 1);
+  --ease-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-top: env(safe-area-inset-top, 0px);
+}

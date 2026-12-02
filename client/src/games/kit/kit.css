@@ -1,0 +1,168 @@
+/* Obudowa minigier — wspólna dla wszystkich (etap 10) */
+.gshell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  height: 100%;
+  min-height: 460px;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+}
+.gshell__bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 16px;
+  background: var(--ui-birch);
+  border: 2px solid var(--ui-gray-2);
+  box-shadow: 0 3px 0 var(--ui-gray-2);
+}
+.gshell__secs {
+  width: 30px;
+  text-align: center;
+  font-size: 22px;
+  color: var(--ui-text);
+}
+.gshell__secs.is-low {
+  color: var(--ui-berry);
+}
+.gshell__track {
+  flex: 1;
+  height: 12px;
+  border-radius: 6px;
+  background: var(--ui-gray-1);
+  overflow: hidden;
+}
+.gshell__fill {
+  height: 100%;
+  width: 100%;
+  border-radius: 6px;
+  background: linear-gradient(90deg, var(--ui-forest), var(--ui-forest-light));
+  transform-origin: left center;
+  animation-name: gshell-time;
+  animation-timing-function: linear;
+  animation-fill-mode: both;
+}
+@keyframes gshell-time {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+.gshell__score {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 58px;
+  line-height: 1;
+}
+.gshell__score-val {
+  font-size: 24px;
+  color: var(--ui-text);
+}
+.gshell__score-label {
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--ui-gray-3);
+}
+.gshell__extra {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--ui-gray-3);
+  white-space: nowrap;
+}
+.gshell__field {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 20px;
+  border: 2px solid var(--outline);
+  background: radial-gradient(70% 55% at 50% 45%, #232230, var(--bg-deep) 75%);
+}
+.gshell__dim {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: rgba(14, 13, 18, 0.55);
+  opacity: 0;
+}
+.gshell.is-bad {
+  animation: gshell-shake 320ms ease-out;
+}
+.gshell.is-bad .gshell__dim {
+  animation: gshell-dim 420ms ease-out;
+}
+@keyframes gshell-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-7px);
+  }
+  45% {
+    transform: translateX(6px);
+  }
+  70% {
+    transform: translateX(-3px);
+  }
+}
+@keyframes gshell-dim {
+  0% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+.gshell--pre .gshell__field > :not(canvas):not(.gshell__dim) {
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .gshell.is-bad {
+    animation: none;
+  }
+}
+
+/* klawiatura numeryczna */
+.keypad {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  padding: 10px;
+}
+.keypad__key {
+  height: 52px;
+  border: 0;
+  border-radius: 14px;
+  font-size: 26px;
+  color: var(--ui-text);
+  background: linear-gradient(var(--ui-birch), var(--ui-gray-1));
+  box-shadow: 0 4px 0 var(--ui-gray-2);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 60ms, box-shadow 60ms;
+}
+.keypad__key:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--ui-gray-2);
+}
+.keypad__key--ok {
+  color: var(--ui-text-light);
+  background: linear-gradient(var(--ui-forest-light), var(--ui-forest));
+  box-shadow: 0 4px 0 var(--ui-forest-dark);
+  -webkit-text-stroke: 2px var(--ui-forest-dark);
+  paint-order: stroke fill;
+}
+.keypad__key--ok:active {
+  box-shadow: 0 1px 0 var(--ui-forest-dark);
+}
+.keypad.is-disabled .keypad__key {
+  opacity: 0.5;
+}
