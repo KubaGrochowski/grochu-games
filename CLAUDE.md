@@ -37,7 +37,7 @@ Webowa gra multiplayer (2–5 osób): pojedynki znajomych w losowe minigry, 5 ru
   - Obecność online: Supabase Realtime Presence, kanał `grochu:presence` (`client/src/social/usePresence.tsx`), status „w grze” na trasach `#/gra/…`.
   - Tryb demo bez logowania: `http://localhost:5173/?demo` (tylko dev, `client/src/lib/demo.ts`, wycinany z buildu).
   - Modale renderuj przez portal do `body` — przesuwany pasek stron (transform) psuje `position: fixed`.
-- [x] 7. Zaproszenie do bitwy + synchronizacja rund — DECYZJA: „sędzią” jest baza (`supabase/migrations/0004_battles.sql`), nie serwer Socket.IO. Baza losuje minigrę i seed, wyznacza czasy rund (now()), waliduje wyniki (`minigames.score_min/max`), liczy 10/6/4/2/1. Rundy „pchają” klienci przez idempotentne `battle_tick` (blokada FOR UPDATE). Klient: `client/src/battle/` (`useBattle.tsx`, zegar bazy `clock.ts` — minigry dostają `startAt` przeliczony na Date.now()).
+- [x] 7. Zaproszenie do bitwy + synchronizacja rund — DECYZJA: „sędzią” jest baza (`supabase/migrations/0004_battles.sql`), nie serwer Socket.IO. Baza losuje minigrę i seed, wyznacza czasy rund (now()), waliduje wyniki (`minigames.score_min/max`), liczy punkty (wzór: sekcja „Zasady i punktacja”). Rundy „pchają” klienci przez idempotentne `battle_tick` (blokada FOR UPDATE). Klient: `client/src/battle/` (`useBattle.tsx`, zegar bazy `clock.ts` — minigry dostają `startAt` przeliczony na Date.now()).
   - Nowa minigra w bitwach = `enabled = true` w tabeli `minigames` (te same zakresy co `shared/src/games.ts`).
   - Demo bitwy bez drugiego konta: `?demo` (boty w `battle/demoEngine.ts` odwzorowują logikę SQL; ustawienia → „Demo: wyzwanie od Oli”).
   - Test SQL lokalnie: PGlite + namiastka `auth.uid()` (skrypt był w scratchpadzie sesji; łatwo odtworzyć).
@@ -79,11 +79,17 @@ Baza: `supabase/migrations/0010_tweaks.sql` (ponowne uruchomienie 0005/0007/0008
 - Gra z botem (Łatwy / Średni / Trudny, w okienku po BATTLE): `client/src/battle/bot.ts`, w całości u gracza (`BattleState.bot`), NIC nie idzie do bazy — dlatego nie ma jej w rankingu, historii ani bilansu i nie daje Świetlików. Siła botów: tabela `SCORES`; nowa minigra musi tam dostać zakresy.
 
 ### Minigry i płynność (baza: `supabase/migrations/0011_games.sql`; ponowne 0004 cofa → potem 0006 i 0011)
-- Każda gra trwa do końca paska czasu, nigdy krócej. Refleks: próby do końca czasu, wynik = średnia. „Ile ich?”: najwyżej 10 świetlików, rundy do końca czasu, wynik = ile trafionych (więcej = lepiej).
+- Zasady i punktacja (`0014_rules.sql`; ponowne 0004/0006/0011/0013 cofa → uruchom też 0014). Liczby w dwóch miejscach: `shared/src/games.ts` i baza.
+  - Punkty za rundę = 3 × gracze z gorszym wynikiem + 1 × gracze z takim samym (`roundPoints`, `_finalize_round`); brak wyniku = 0.
+  - Refleks: 5 prób, 3 s przerwy, światło po 2–4 s, wynik = średnia. Celownik: wyścig do 50, bez limitu (180 s = bezpiecznik). Simon: od 4 do 8, pomyłka = od początku z nową sekwencją, 60 s. Balans: 60 s. Rzut: 8 rzutów, losowy wiatr 1–5, 60 s.
+  - Wyścigi w jednej liczbie (`RACE`, `SIMON_RUN`): kto skończył, ma `win − czas w ms`, reszta zwykłą liczbę. Pokazuj tylko przez `formatScore`.
+  - Pierwszy wynik Celownika > 50 skraca rundę w bazie do 8 s; klient dostaje `stop` i od razu oddaje swój wynik.
+  - Gra kończy się, gdy gracz skończył (5. próba, 8. rzut, upadek); runda, gdy skończyli wszyscy. Gry bez zegara: `GameShell goal`.
+- Matma, Stroop, „Ile ich?” i Klikacz trwają do końca paska. Klikacz: licznik pod groszkiem, bez wyróżnień. „Ile ich?”: najwyżej 10 świetlików, rundy do końca czasu, wynik = ile trafionych (więcej = lepiej).
 - Ładowanie minigry (opis + pasek przed 3-2-1) trwa 8 s: `0012_loading.sql` (ponowne 0004 cofa) i `TIMING.instructionsMs`.
 - Paski, które się zapełniają: `client/src/ui/TimedBar.tsx` (animacja CSS), nie szerokość liczona w Reakcie — spóźniała się i urywała przed końcem.
-- Simon zaczyna od 4 (`SIMON.startLen`). Matma: wybór z dwóch wyników, 100 różnych działań, pomyłka = −1 (inaczej opłaca się klikać na ślepo).
-- Balans na Liściu i Rzut do Strąka (baza: `0013_balans_rzut.sql`): fizyka bez rysowania w `shared/src/balans.ts` i `rzut.ts`, stały krok 1/120 s (`fixedstep.ts`; `dsin` zamiast `Math.sin`, bo przeglądarki różnią się na ostatnim miejscu). Zdarzenie dotyku najpierw dolicza fizykę do swojej chwili. Canvas i tło: `games/kit/scene.ts`; groszek = `<Pea>` przesuwany stylem, bez re-renderów. Groszek nie ma rąk → panika = drżenie i wąs. Kto spadnie, czeka do końca paska. Wynik pokazuj przez `formatScore`.
+- Matma: wybór z dwóch wyników, 100 różnych działań, pomyłka = −1 (inaczej opłaca się klikać na ślepo).
+- Balans na Liściu i Rzut do Strąka (baza: `0013_balans_rzut.sql`): fizyka bez rysowania w `shared/src/balans.ts` i `rzut.ts`, stały krok 1/120 s (`fixedstep.ts`; `dsin` zamiast `Math.sin`, bo przeglądarki różnią się na ostatnim miejscu). Zdarzenie dotyku najpierw dolicza fizykę do swojej chwili. Canvas i tło: `games/kit/scene.ts`; groszek = `<Pea>` przesuwany stylem, bez re-renderów. Groszek nie ma rąk → panika = drżenie i wąs. Trudność Balansu: `g`, `moth`, `tire` w `balans.ts` (dobry gracz dotrwa minuty w ok. 4 próbach na 10). Wynik pokazuj przez `formatScore`.
 - Ekran ładowania: `client/src/screens/loading/` (tylko wyświetla), postęp liczy `useAppBoot()` w `lib/boot.ts`: assety z `assets.manifest.ts` + sesja, kanał na żywo, znajomi (zgłasza `BootReport` w `App.tsx`). Błąd po 10 s ciszy; sam kanał na żywo nie blokuje wejścia (4 s). Odświeżenie w trakcie bitwy pomija animację. Ogródek montuje się dopiero po zamknięciu strąka. Rączki groszka są TYLKO na tym ekranie. Wskazówki (`TIPS`) muszą zgadzać się z zasadami z tego pliku. Podgląd: katalog → „Pokaż ekran ładowania”.
 - Fonty w `index.html` mają `media="print"` + `onload`, żeby nie wstrzymywały pierwszego obrazu.
 - Ikony gier PNG: `client/src/assets/games/icon_<id>.png` (brak = SVG).

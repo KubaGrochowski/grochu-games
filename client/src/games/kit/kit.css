@@ -166,3 +166,12 @@
 .keypad.is-disabled .keypad__key {
   opacity: 0.5;
 }
+/* gra bez zegara: pasek postępu do celu */
+.gshell__secs--goal {
+  width: auto;
+  min-width: 52px;
+}
+.gshell__fill--goal {
+  animation: none;
+  transition: transform 160ms ease-out;
+}

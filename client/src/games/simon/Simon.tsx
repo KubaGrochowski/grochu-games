@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { GAMES, SIMON, simonSequence, simonStepMs } from '@grochu/shared';
+import { GAMES, SIMON_RUN, simonSequence, simonStepMs } from '@grochu/shared';
 import type { MiniGameProps } from '../types';
 import { GameShell, useFinishOnce, useGameClock, type ShellHandle } from '../kit/GameShell';
 import { Pea } from '../../pea/Pea';
@@ -15,19 +15,20 @@ const KEYS = ['1', '2', '3', '4'];
 type Turn = 'wait' | 'show' | 'input' | 'ok' | 'bad';
 /** Najpierw musi zniknąć „GO!”. */
 const FIRST_MS = 700;
-const TEXT: Record<Turn, string> = { wait: '', show: 'Patrz…', input: 'Powtórz!', ok: 'Dobrze!', bad: 'Jeszcze raz…' };
+const TEXT: Record<Turn, string> = { wait: '', show: 'Patrz…', input: 'Powtórz!', ok: 'Dobrze!', bad: 'Od początku…' };
 
 /**
- * Simon: grzybki świecą w kolejności z seeda, trzeba ją powtórzyć; zaczyna się od 4, każda udana runda = o jeden dłużej.
- * Pomyłka = ta sama sekwencja od nowa (kosztuje czas). Wynik = najdłuższa powtórzona sekwencja.
+ * Simon: grzybki świecą w kolejności z seeda, trzeba ją powtórzyć; zaczyna się od 4, każda udana runda = o jeden dłużej, do 8.
+ * Pomyłka = od początku, z nową sekwencją. Wynik = najdłuższa powtórzona sekwencja; kto powtórzy 8, kończy od razu i liczy się czas.
  */
 export function Simon({ seed, startAt, onFinish }: MiniGameProps) {
-  const seq = useMemo(() => simonSequence(seed), [seed]);
+  const [attempt, setAttempt] = useState(0);
+  const seq = useMemo(() => simonSequence(seed, attempt), [seed, attempt]);
   const shell = useRef<ShellHandle>(null);
   const finish = useFinishOnce('simon', onFinish);
   /** Najdłuższa powtórzona sekwencja (0 = jeszcze żadna). */
   const best = useRef(0);
-  const len = useRef<number>(SIMON.startLen);
+  const len = useRef<number>(SIMON_RUN.from);
   const [score, setScore] = useState(0);
   const [lit, setLit] = useState<number | null>(null);
   const [turn, setTurnState] = useState<Turn>('wait');
@@ -65,6 +66,10 @@ export function Simon({ seed, startAt, onFinish }: MiniGameProps) {
     later(() => setTurn('input'), n * (on + gap));
   };
 
+  // pokaz po pomyłce startuje już z nową sekwencją
+  const showRef = useRef(show);
+  showRef.current = show;
+
   useEffect(() => {
     if (stage === 'run') later(show, FIRST_MS);
     else {
@@ -82,7 +87,9 @@ export function Simon({ seed, startAt, onFinish }: MiniGameProps) {
       setLit(null);
       setTurn('bad');
       shell.current?.bad();
-      later(show, 650);
+      len.current = SIMON_RUN.from;
+      setAttempt((a) => a + 1);
+      later(() => showRef.current(), 900);
       return;
     }
     setLit(i);
@@ -90,13 +97,14 @@ export function Simon({ seed, startAt, onFinish }: MiniGameProps) {
     sfx.note(i);
     step.current += 1;
     if (step.current >= len.current) {
-      best.current = len.current;
+      const done = len.current;
       len.current += 1;
+      best.current = Math.max(best.current, done);
       setScore(best.current);
       setTurn('ok');
       const r = shell.current?.rect();
       shell.current?.good(x ?? (r ? r.left + r.width / 2 : 0), y ?? (r ? r.top + r.height / 2 : 0), { sound: false });
-      if (best.current >= seq.length) finish(best.current);
+      if (done >= SIMON_RUN.to) finish(SIMON_RUN.win - (Date.now() - startAt));
       else later(show, 550);
     }
   };
@@ -113,7 +121,7 @@ export function Simon({ seed, startAt, onFinish }: MiniGameProps) {
   }, []);
 
   return (
-    <GameShell ref={shell} startAt={startAt} durationMs={DUR} stage={stage} score={score} scoreLabel="sekwencja">
+    <GameShell ref={shell} startAt={startAt} durationMs={DUR} stage={stage} score={score} scoreLabel="najdłuższa">
       <div className="simon">
         <div className="simon__top">
           <Pea size={54} emote={turn === 'bad' ? 'sad' : turn === 'ok' ? 'happy' : turn === 'show' ? 'shocked' : 'calm'} gaze={{ x: 0, y: 1 }} />

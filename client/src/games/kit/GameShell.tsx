@@ -77,9 +77,11 @@ interface Props {
   startAt: number;
   durationMs: number;
   stage: Stage;
+  /** Gra bez zegara: zamiast czasu pasek postępu (0–1) i napis po lewej, np. „2/5”. */
+  goal?: { value: number; label: string };
   /** Wynik na żywo (prawa kapsułka). */
-  score: ReactNode;
-  scoreLabel: string;
+  score?: ReactNode;
+  scoreLabel?: string;
   /** Dodatkowy element w pasku (np. „runda 2/6”). */
   extra?: ReactNode;
   className?: string;
@@ -91,7 +93,7 @@ interface Props {
  * warstwa cząsteczek i feedback trafienia/błędu (spec 1.4, scena 9).
  */
 export const GameShell = forwardRef<ShellHandle, Props>(function GameShell(
-  { startAt, durationMs, stage, score, scoreLabel, extra, className, children },
+  { startAt, durationMs, stage, goal, score, scoreLabel, extra, className, children },
   ref,
 ) {
   const root = useRef<HTMLDivElement>(null);
@@ -123,18 +125,21 @@ export const GameShell = forwardRef<ShellHandle, Props>(function GameShell(
   return (
     <div ref={root} className={`gshell gshell--${stage} ${className ?? ''}`} onAnimationEnd={(e) => e.target === e.currentTarget && e.currentTarget.classList.remove('is-bad')}>
       <div className="gshell__bar">
-        <TimeLeft startAt={startAt} durationMs={durationMs} />
+        {goal ? <span className="gshell__secs gshell__secs--goal num t-display">{goal.label}</span> : <TimeLeft startAt={startAt} durationMs={durationMs} />}
         <div className="gshell__track">
-          <div
-            className="gshell__fill needs-motion"
-            style={{ animationDuration: `${durationMs}ms`, animationDelay: `${delay}ms` }}
-          />
+          {goal ? (
+            <div className="gshell__fill gshell__fill--goal" style={{ transform: `scaleX(${goal.value})` }} />
+          ) : (
+            <div className="gshell__fill needs-motion" style={{ animationDuration: `${durationMs}ms`, animationDelay: `${delay}ms` }} />
+          )}
         </div>
         {extra}
-        <span className="gshell__score">
-          <span className="gshell__score-val num t-display">{score}</span>
-          <span className="gshell__score-label">{scoreLabel}</span>
-        </span>
+        {score != null && (
+          <span className="gshell__score">
+            <span className="gshell__score-val num t-display">{score}</span>
+            <span className="gshell__score-label">{scoreLabel}</span>
+          </span>
+        )}
       </div>
       <div ref={field} className="gshell__field">
         {children}

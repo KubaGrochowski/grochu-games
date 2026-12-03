@@ -3,6 +3,7 @@
  * Tylko czyste funkcje: klient rysuje, baza sprawdza zakres wyniku (GAMES.scoreRange).
  */
 import { mulberry32, randInt } from './rng.ts';
+import { SIMON_RUN } from './games.ts';
 
 export interface Pt {
   /** 0..1 w poziomie i pionie pola gry */
@@ -25,10 +26,10 @@ function scatter(rng: () => number, n: number, minDist: number, avoid: Pt[] = []
 export const CELOWNIK = {
   /** Ile świetlików naraz w polu. */
   together: 3,
-  /** Czas życia świetlika: od 1700 ms na starcie do 800 ms pod koniec. */
+  /** Czas życia świetlika: od 1700 ms na starcie do 900 ms przy pięćdziesiątym. */
   lifeStartMs: 1700,
-  lifeEndMs: 800,
-  count: 160,
+  lifeEndMs: 900,
+  count: 400,
 } as const;
 
 /** Kolejne miejsca pojawiania się świetlików (każdy daleko od 2 poprzednich). */
@@ -40,13 +41,13 @@ export function celownikSpots(seed: number): Pt[] {
 }
 
 // ── Simon ────────────────────────────────────────────────────────────
-export const SIMON = { pads: 4, startLen: 4, maxLen: 40 } as const;
+export const SIMON = { pads: 4 } as const;
 
-/** Sekwencja grzybków (bez trzech takich samych z rzędu). */
-export function simonSequence(seed: number): number[] {
-  const rng = mulberry32(seed);
+/** Sekwencja grzybków na dane podejście (bez trzech takich samych z rzędu). Po pomyłce jest nowa, u wszystkich ta sama. */
+export function simonSequence(seed: number, attempt = 0): number[] {
+  const rng = mulberry32((seed + attempt * 7919) >>> 0);
   const out: number[] = [];
-  while (out.length < SIMON.maxLen) {
+  while (out.length < SIMON_RUN.to) {
     const v = randInt(rng, 0, SIMON.pads - 1);
     if (out.length >= 2 && out[out.length - 1] === v && out[out.length - 2] === v) continue;
     out.push(v);

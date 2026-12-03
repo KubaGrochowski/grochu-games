@@ -18,27 +18,32 @@ export interface GameMeta {
 }
 
 export const REFLEKS = {
-  /** Tyle opóźnień z seeda — więcej prób i tak się nie zmieści w czasie gry. */
-  maxAttempts: 20,
+  attempts: 5,
   /** Kara za falstart i za brak reakcji (ms). */
   penaltyMs: 1000,
   /** Po tylu ms bez kliknięcia próba liczy się jako kara. */
   timeoutMs: 1000,
   /** Szybciej niż to człowiek nie zareaguje — taki klik traktujemy jak falstart. */
   minHumanMs: 90,
-  delayMinMs: 1200,
-  delayMaxMs: 3500,
-  /** Przerwa na pokazanie wyniku próby. */
-  pauseMs: 1100,
+  /** Po tylu zapala się świetlik — losowo co do milisekundy. */
+  delayMinMs: 2000,
+  delayMaxMs: 4000,
+  /** Wynik próby i przygotowanie do następnej. */
+  pauseMs: 3000,
 } as const;
+
+/** Świetliki: wyścig do 50. Kto dojdzie, ma wynik `win − czas w ms` (szybciej = więcej); reszta — liczbę złapanych. */
+export const RACE = { goal: 50, win: 1_000_000, fastestMs: 12_000 } as const;
+/** Simon: od 4 do 8. Kto powtórzy 8, ma wynik `win − czas w ms`; reszta — najdłuższą powtórzoną sekwencję. */
+export const SIMON_RUN = { from: 4, to: 8, win: 100_000, fastestMs: 15_000 } as const;
 
 export const GAMES: Record<GameId, GameMeta> = {
   refleks: {
     id: 'refleks',
     name: 'Refleks',
-    instructions: 'Czekaj, aż świetlik się zapali — wtedy tapnij jak najszybciej! Próby lecą do końca czasu, liczy się średnia. Za wcześnie = kara.',
+    instructions: 'Świetlik się zapali — tapnij! 5 prób, liczy się średnia.',
     icon: 'firefly',
-    durationMs: 20_000,
+    durationMs: 40_000, // zapas: 5 prób zawsze się mieści
     scoreDirection: 'lower',
     scoreRange: [REFLEKS.minHumanMs, REFLEKS.penaltyMs],
     unit: 'ms',
@@ -46,27 +51,27 @@ export const GAMES: Record<GameId, GameMeta> = {
   celownik: {
     id: 'celownik',
     name: 'Celownik',
-    instructions: 'Świetliki zapalają się w różnych miejscach i szybko gasną. Łap je, zanim znikną!',
+    instructions: 'Złap 50 świetlików przed innymi!',
     icon: 'target',
-    durationMs: 20_000,
+    durationMs: 180_000, // bez limitu dla gracza; to tylko bezpiecznik, gdy nikt nie gra
     scoreDirection: 'higher',
-    scoreRange: [0, 120],
+    scoreRange: [0, RACE.win - RACE.fastestMs],
     unit: 'złapanych',
   },
   simon: {
     id: 'simon',
     name: 'Simon',
-    instructions: 'Grzybki zaświecą po kolei. Powtórz sekwencję — zaczynasz od 4, potem coraz dłużej. Pomyłka = powtórka.',
+    instructions: 'Zapamiętaj i powtórz. Pomyłka = od początku.',
     icon: 'mushrooms',
-    durationMs: 30_000,
+    durationMs: 60_000,
     scoreDirection: 'higher',
-    scoreRange: [0, 40],
+    scoreRange: [0, SIMON_RUN.win - SIMON_RUN.fastestMs],
     unit: 'w sekwencji',
   },
   matma: {
     id: 'matma',
     name: 'Matma',
-    instructions: 'Licz w pamięci i wybierz dobry wynik z dwóch. Dobrze = +1, pomyłka = −1.',
+    instructions: 'Wybierz dobry wynik. Pomyłka = −1.',
     icon: 'stones',
     durationMs: 30_000,
     scoreDirection: 'higher',
@@ -76,7 +81,7 @@ export const GAMES: Record<GameId, GameMeta> = {
   ile: {
     id: 'ile',
     name: 'Ile ich?',
-    instructions: 'Świetliki błysną na sekundę. Policz je i wpisz, ile ich było — najwyżej 10. Ile razy trafisz w 30 sekund?',
+    instructions: 'Policz świetliki, zanim zgasną.',
     icon: 'cluster',
     durationMs: 30_000,
     scoreDirection: 'higher',
@@ -86,7 +91,7 @@ export const GAMES: Record<GameId, GameMeta> = {
   stroop: {
     id: 'stroop',
     name: 'Stroop',
-    instructions: 'Wybierz KOLOR, którym napisano słowo — nie to, co słowo mówi!',
+    instructions: 'Wybierz kolor liter, nie słowo.',
     icon: 'drops',
     durationMs: 30_000,
     scoreDirection: 'higher',
@@ -96,7 +101,7 @@ export const GAMES: Record<GameId, GameMeta> = {
   klikacz: {
     id: 'klikacz',
     name: 'Klikacz',
-    instructions: 'Tapuj groszka jak najszybciej — każde kliknięcie ładuje jego światło!',
+    instructions: 'Klikaj jak najszybciej!',
     icon: 'tendril',
     durationMs: 10_000,
     scoreDirection: 'higher',
@@ -106,29 +111,43 @@ export const GAMES: Record<GameId, GameMeta> = {
   balans: {
     id: 'balans',
     name: 'Balans na Liściu',
-    instructions: 'Tapuj lewo/prawo i nie spadnij z liścia!',
+    instructions: 'Tapaj na boki i nie spadnij!',
     icon: 'leaf',
-    durationMs: 25_000,
+    durationMs: 60_000,
     scoreDirection: 'higher',
-    scoreRange: [0, 26_000],
+    scoreRange: [0, 61_000],
     unit: 's',
   },
   rzut: {
     id: 'rzut',
     name: 'Rzut do Strąka',
-    instructions: 'Przeciągnij, wyceluj i puść — trafiaj do strąka!',
+    instructions: 'Naciągnij, puść, traf w strąk. 8 rzutów.',
     icon: 'sling',
-    durationMs: 30_000,
+    durationMs: 60_000,
     scoreDirection: 'higher',
-    scoreRange: [0, 15],
+    scoreRange: [0, 24],
     unit: 'pkt',
   },
 };
 
-/** Wynik do pokazania graczowi. Balans: czas na liściu, a kto dotrwał — „25 s” i premia za stanie na środku. */
+const secs = (ms: number) => `${(ms / 1000).toFixed(2).replace('.', ',')} s`;
+
+/** Wynik do pokazania graczowi (wyścigi i Balans kodują w liczbie także czas). */
 export function formatScore(id: GameId, score: number): string {
-  if (id !== 'balans') return `${score} ${GAMES[id].unit}`.trim();
-  return score >= 25_000 ? `25 s +${score - 25_000}` : `${(score / 1000).toFixed(2).replace('.', ',')} s`;
+  if (id === 'celownik' && score > RACE.goal) return `${RACE.goal} w ${secs(RACE.win - score)}`;
+  if (id === 'simon' && score > SIMON_RUN.to) return `${SIMON_RUN.to} w ${secs(SIMON_RUN.win - score)}`;
+  if (id === 'balans') return score >= 60_000 ? `60 s +${score - 60_000}` : secs(score);
+  return `${score} ${GAMES[id].unit}`;
+}
+
+/**
+ * Punkty za rundę: 3 za każdego, kto ma gorszy wynik, i 1 za każdego z takim samym. Bez wyniku = 0.
+ * `keys`: im mniej, tym lepiej; null = brak wyniku. To samo liczy `_finalize_round` w 0014_rules.sql.
+ */
+export function roundPoints(keys: (number | null)[]): number[] {
+  return keys.map((k, i) =>
+    k == null ? 0 : keys.reduce<number>((sum, o, j) => sum + (j === i ? 0 : o == null || o > k ? 3 : o === k ? 1 : 0), 0),
+  );
 }
 
 /** Średnia z prób Refleksu, zaokrąglona i przycięta do realnego zakresu. */
@@ -140,7 +159,7 @@ export function refleksScore(attemptsMs: number[]): number {
 
 /** Opóźnienia zapalenia świetlika w kolejnych próbach — z seeda, identyczne u wszystkich. */
 export function refleksDelays(rng: () => number): number[] {
-  return Array.from({ length: REFLEKS.maxAttempts }, () =>
+  return Array.from({ length: REFLEKS.attempts }, () =>
     Math.round(REFLEKS.delayMinMs + rng() * (REFLEKS.delayMaxMs - REFLEKS.delayMinMs)),
   );
 }

@@ -3,7 +3,7 @@
  * historii ani bilansu i nie daje Świetlików (wyniku liczonego u gracza nie da się sprawdzić).
  * Czyste funkcje stan → nowy stan; czas podaje `useBattle` (ten sam zegar co w zwykłej bitwie).
  */
-import { GAMES, ITEMS, mulberry32, type GameId } from '@grochu/shared';
+import { GAMES, ITEMS, RACE, REFLEKS, SIMON_RUN, mulberry32, refleksDelays, type GameId } from '@grochu/shared';
 import { MINI_GAMES } from '../games';
 import type { PeaLook } from '../pea/Pea';
 import { scoreRound } from './scoring';
@@ -18,25 +18,47 @@ export const BOTS: Record<BotLevel, { label: string; nick: string; look: PeaLook
 };
 export const BOT_LEVELS = Object.keys(BOTS) as BotLevel[];
 
-/** Zakres wyników bota [najsłabszy, najlepszy]. Refleks: ms, mniej = lepiej. Simon: najkrótsza sekwencja to 4. */
+/** Zakres wyników bota [najsłabszy, najlepszy]. Refleks: ms, mniej = lepiej. Celownik: w ile ms złapie 50. Simon: 8 = komplet. */
 const SCORES: Record<GameId, Record<BotLevel, [number, number]>> = {
   refleks: { easy: [620, 440], medium: [420, 320], hard: [310, 240] },
-  celownik: { easy: [9, 16], medium: [17, 24], hard: [25, 33] },
-  simon: { easy: [4, 5], medium: [5, 7], hard: [7, 8] },
+  celownik: { easy: [100_000, 75_000], medium: [68_000, 50_000], hard: [46_000, 36_000] },
+  simon: { easy: [4, 5], medium: [5, 7], hard: [6, 8] },
   matma: { easy: [6, 11], medium: [12, 18], hard: [19, 26] },
   ile: { easy: [3, 4], medium: [5, 6], hard: [7, 8] },
   stroop: { easy: [8, 14], medium: [15, 21], hard: [22, 29] },
   klikacz: { easy: [34, 50], medium: [52, 66], hard: [68, 86] },
-  balans: { easy: [5500, 10500], medium: [11000, 18000], hard: [19000, 25900] },
-  rzut: { easy: [1, 4], medium: [5, 8], hard: [9, 13] },
+  balans: { easy: [5000, 9000], medium: [10000, 19000], hard: [20000, 50000] },
+  rzut: { easy: [2, 6], medium: [7, 12], hard: [13, 20] },
 };
 
 /** Wynik bota wynika z seeda rundy: w trakcie gry nic nie trzeba pamiętać. */
 export function botScore(game: GameId, level: BotLevel, seed: number): number {
   const rng = mulberry32(seed ^ 0x5eedb07);
   const [lo, hi] = SCORES[game][level];
-  return Math.round(lo + rng() * (hi - lo));
+  return encodeBot(game, Math.round(lo + rng() * (hi - lo)), rng());
 }
+
+/** Wyścigi zapisują w wyniku czas (patrz RACE i SIMON_RUN). */
+export function encodeBot(game: GameId, v: number, luck: number): number {
+  if (game === 'celownik') return RACE.win - v;
+  if (game === 'simon' && v >= SIMON_RUN.to) return SIMON_RUN.win - Math.round(38_000 + luck * 18_000);
+  return v;
+}
+
+/** Po ilu ms od startu bot ma swój wynik — gry kończą się, gdy ktoś skończy, a nie równo z zegarem. */
+export function botPlayMs(game: GameId, score: number, seed: number): number {
+  const late = 150 + (seed % 600);
+  if (game === 'celownik') return RACE.win - score;
+  if (game === 'simon' && score > SIMON_RUN.to) return SIMON_RUN.win - score;
+  if (game === 'balans') return Math.min(GAMES.balans.durationMs, score) + late;
+  if (game === 'rzut') return 36_000 + (seed % 14_000);
+  if (game === 'refleks')
+    return refleksDelays(mulberry32(seed)).reduce((a, d) => a + d + score, 0) + (REFLEKS.attempts - 1) * REFLEKS.pauseMs + 900 + late;
+  return GAMES[game].durationMs + late;
+}
+
+/** Ktoś wygrał wyścig po `ms` — ile świetlików ma wtedy bot, który sam dobiegłby z wynikiem `score`. */
+export const botCaught = (score: number, ms: number) => Math.min(RACE.goal - 1, Math.floor((RACE.goal * ms) / (RACE.win - score)));
 
 const copy = (b: BattleState) => JSON.parse(JSON.stringify(b)) as BattleState;
 
@@ -108,16 +130,19 @@ export function tickBot(b: BattleState, now: number): BattleState {
 
   if (b.status !== 'playing') return b;
   const cur = b.rounds[b.round - 1];
-  // każda gra trwa do końca paska, więc bot kończy równo z zegarem
-  const botDone = now >= cur.startAt + GAMES[cur.gameId].durationMs + 150 + (cur.seed % 600);
+  let score = botScore(cur.gameId, b.bot!, cur.seed);
+  const human = cur.scores.find((s) => s.userId !== BOT_ID);
+  // gracz skończył pierwszy → na bota się nie czeka
+  const botDone = !!human || now >= cur.startAt + botPlayMs(cur.gameId, score, cur.seed);
+  if (cur.gameId === 'celownik' && human?.score != null) score = human.score > RACE.goal ? (human.score >= score ? botCaught(score, RACE.win - human.score) : score) : score;
   const add = botDone && !cur.scores.some((s) => s.userId === BOT_ID);
-  const mine = cur.scores.some((s) => s.userId !== BOT_ID);
+  const mine = !!human;
   const close = now >= cur.endAt || (botDone && mine);
   if (!add && !close) return b;
 
   const next = copy(b);
   const r = next.rounds[next.round - 1];
-  if (add) r.scores.push({ userId: BOT_ID, score: botScore(r.gameId, b.bot!, r.seed), place: null, points: 0 });
+  if (add) r.scores.push({ userId: BOT_ID, score, place: null, points: 0 });
   if (close) {
     scoreRound(r, next.rounds, next.players, now);
     if (next.round < TIMING.rounds) addRound(next, now + TIMING.resultsMs);

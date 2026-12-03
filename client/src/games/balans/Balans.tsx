@@ -32,7 +32,7 @@ const DANGER = 0.6;
 /**
  * Balans na Liściu: liść kołysze się na wietrze, groszek zsuwa się w stronę przechyłu; tap = pchnięcie w tę stronę.
  * Cała fizyka w `shared/src/balans.ts` (stały krok), tu tylko rysowanie i dotyk.
- * Kto spadnie, czeka do końca paska — jak w każdej minigrze wynik idzie równo z końcem czasu.
+ * Kto spadnie, kończy od razu.
  */
 export function Balans({ seed, startAt, onFinish }: MiniGameProps) {
   const { look } = useAuth();
@@ -161,6 +161,7 @@ export function Balans({ seed, startAt, onFinish }: MiniGameProps) {
         setEmote('shocked');
         setFell(true);
         sfx.play('whistle');
+        window.setTimeout(() => finish(balansScore(sim)), 1100); // spadanie ma być widać
       }
       const s = (now - fl.t0) / 1000;
       const dir = sim.x > 0 ? 1 : -1;
@@ -202,7 +203,6 @@ export function Balans({ seed, startAt, onFinish }: MiniGameProps) {
         {fell && (
           <p className="balans__msg t-display t-on-dark" role="status">
             {formatScore('balans', balansScore(sim))}
-            <small>Groszek spadł — czekaj na koniec czasu</small>
           </p>
         )}
         {stage === 'pre' && (

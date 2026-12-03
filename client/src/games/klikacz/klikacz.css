@@ -38,20 +38,10 @@
   transform-origin: bottom center;
   transition: transform 120ms ease-out;
 }
-.klikacz__milestone {
+.klikacz__count {
   position: absolute;
-  top: 18%;
-  font-size: 44px;
-  color: var(--firefly);
-  -webkit-text-stroke: 3px var(--outline);
-  paint-order: stroke fill;
-  pointer-events: none;
-}
-.klikacz__hint {
-  position: absolute;
-  bottom: 18px;
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: 22px;
+  top: calc(50% + 92px);
+  font-size: 64px;
+  line-height: 1;
   pointer-events: none;
 }

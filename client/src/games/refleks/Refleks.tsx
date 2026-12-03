@@ -8,7 +8,7 @@ import './refleks.css';
 
 const DUR = GAMES.refleks.durationMs;
 
-type Phase = 'pre' | 'wait' | 'lit' | 'hit' | 'falstart' | 'late' | 'done';
+type Phase = 'pre' | 'ready' | 'wait' | 'lit' | 'hit' | 'falstart' | 'late' | 'done';
 type Kind = 'hit' | 'falstart' | 'late';
 
 interface AttemptResult {
@@ -18,6 +18,7 @@ interface AttemptResult {
 
 const MESSAGE: Record<Phase, string> = {
   pre: '',
+  ready: 'Przygotuj się…',
   wait: 'Czekaj…',
   lit: 'TERAZ!',
   hit: '',
@@ -27,9 +28,8 @@ const MESSAGE: Record<Phase, string> = {
 };
 
 /**
- * Refleks: w losowym (z seeda) momencie zapala się świetlik → tap. Próby lecą jedna za drugą aż do końca
- * paska; wynik = średni czas reakcji w ms (mniej = lepiej). Falstart/brak reakcji = kara.
- * Próba przerwana końcem czasu się nie liczy.
+ * Refleks: w losowym (z seeda) momencie zapala się świetlik → tap. 5 prób, między nimi 3 s przerwy;
+ * wynik = średni czas reakcji w ms (mniej = lepiej). Falstart/brak reakcji = kara. Po piątej wynik idzie od razu.
  * Czas mierzony z `event.timeStamp` (ten sam zegar co performance.now) od klatki zapalenia.
  */
 export function Refleks({ seed, startAt, onFinish }: MiniGameProps) {
@@ -58,6 +58,7 @@ export function Refleks({ seed, startAt, onFinish }: MiniGameProps) {
   const stage = useGameClock(startAt, DUR, () => {
     window.clearTimeout(timer.current);
     go('done');
+    while (resultsRef.current.length < REFLEKS.attempts) resultsRef.current = [...resultsRef.current, { ms: REFLEKS.penaltyMs, kind: 'late' }];
     finish(refleksScore(resultsRef.current.map((r) => r.ms)));
   });
 
@@ -68,7 +69,7 @@ export function Refleks({ seed, startAt, onFinish }: MiniGameProps) {
       go('lit');
       sfx.play('tick');
       later(() => record(REFLEKS.penaltyMs, 'late'), REFLEKS.timeoutMs);
-    }, delays[resultsRef.current.length % delays.length]);
+    }, delays[resultsRef.current.length]);
   };
 
   const record = (ms: number, kind: Kind) => {
@@ -79,7 +80,16 @@ export function Refleks({ seed, startAt, onFinish }: MiniGameProps) {
       const r = fly.current?.getBoundingClientRect();
       if (r) shell.current?.good(r.left + r.width / 2, r.top + r.height / 2, { count: ms < 300 ? 22 : 12 });
     } else shell.current?.bad();
-    later(beginAttempt, REFLEKS.pauseMs);
+    if (resultsRef.current.length >= REFLEKS.attempts)
+      later(() => {
+        go('done');
+        finish(refleksScore(resultsRef.current.map((r) => r.ms)));
+      }, 900);
+    else
+      later(() => {
+        go('ready');
+        later(beginAttempt, REFLEKS.pauseMs - 1200);
+      }, 1200);
   };
 
   useEffect(() => {
@@ -125,8 +135,6 @@ export function Refleks({ seed, startAt, onFinish }: MiniGameProps) {
   const emote: PeaEmote =
     phase === 'hit' ? (last && last.ms < 320 ? 'happy' : 'smug') : phase === 'falstart' || phase === 'late' ? 'sad' : phase === 'lit' ? 'shocked' : 'calm';
   const message = phase === 'hit' && last ? `${last.ms} ms` : MESSAGE[phase];
-  // trzy okienka: dwie ostatnie próby i bieżąca
-  const first = Math.max(0, results.length - 2);
 
   return (
     <GameShell
@@ -134,6 +142,7 @@ export function Refleks({ seed, startAt, onFinish }: MiniGameProps) {
       startAt={startAt}
       durationMs={DUR}
       stage={stage}
+      goal={{ value: results.length / REFLEKS.attempts, label: `${results.length}/${REFLEKS.attempts}` }}
       score={results.length ? refleksScore(results.map((r) => r.ms)) : '—'}
       scoreLabel="średnio ms"
     >
@@ -147,12 +156,12 @@ export function Refleks({ seed, startAt, onFinish }: MiniGameProps) {
         aria-label="Pole gry Refleks — tapnij, gdy świetlik się zapali"
       >
         <div className="refleks__hud">
-          {[first, first + 1, first + 2].map((i) => {
+          {Array.from({ length: REFLEKS.attempts }, (_, i) => {
             const r = results[i];
-            const current = i === results.length && stage === 'run';
+            const current = i === results.length && stage === 'run' && phase !== 'done';
             return (
               <div key={i} className={`refleks__slot ${current ? 'is-current' : ''} ${r ? `is-${r.kind}` : ''}`}>
-                <span className="refleks__slot-label">Próba {i + 1}</span>
+                <span className="refleks__slot-label">{i + 1}</span>
                 <span className="refleks__slot-value num t-display">{r ? (r.kind === 'hit' ? r.ms : `+${r.ms}`) : '—'}</span>
               </div>
             );

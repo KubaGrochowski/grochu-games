@@ -7,18 +7,20 @@ import { mulberry32 } from './rng.ts';
 import { dsin, STEPS_PER_SEC } from './fixedstep.ts';
 
 export const BALANS = {
-  /** 25 s. */
-  steps: 25 * STEPS_PER_SEC,
+  /** Minuta. */
+  steps: 60 * STEPS_PER_SEC,
   /** Jak mocno groszek zsuwa się po przechylonym liściu. */
-  g: 4.6,
+  g: 5,
   /** Tarcie groszka na krok. */
   friction: 0.98,
   /** Jak mocno ciężar groszka przechyla liść. */
   kPea: 2.8,
+  /** O ile (ułamek) liść wiotczeje przez całą minutę. */
+  tire: 0.35,
   /** Tłumienie i sprężystość łodygi. */
   damp: 3,
   spring: 4,
-  /** Pełna siła wiatru i podmuchu (w 25. sekundzie). */
+  /** Pełna siła wiatru i podmuchu (patrz `force`). */
   wind: 2.2,
   gust: 3,
   /** Ciężar ćmy na końcu liścia. */
@@ -32,6 +34,10 @@ export const BALANS = {
   mothWarn: 0.8,
   mothSit: 3,
 } as const;
+
+const SECS = BALANS.steps / STEPS_PER_SEC;
+/** Siła wiatru w czasie: szybko rośnie przez pierwsze 20 s, potem powoli do samego końca. */
+const force = (t: number) => (t < 20 ? 0.3 + 0.035 * t : 1 + 0.0125 * (t - 20));
 
 export type Side = -1 | 1;
 
@@ -48,16 +54,16 @@ export function balansPlan(seed: number): BalansPlan {
   const rng = mulberry32(seed);
   const waves = [0.5, 0.3, 0.2].map((amp, i) => ({ amp, freq: 0.1 + i * 0.13 + rng() * 0.12, phase: rng() }));
   const gusts: BalansPlan['gusts'] = [];
-  for (let t = 4 + rng() * 2; t < 24; t += 2.6 + rng() * 2)
+  for (let t = 4 + rng() * 2; t < SECS - 1; t += 2.6 + rng() * 2)
     gusts.push({ at: t, dur: 0.8 + rng() * 0.5, power: (rng() < 0.5 ? -1 : 1) * (0.6 + rng() * 0.4) });
-  const n = rng() < 0.5 ? 3 : 4;
+  const n = rng() < 0.5 ? 9 : 10;
   const first = 6 + BALANS.mothWarn;
-  const slot = (25 - BALANS.mothSit - first) / n;
+  const slot = (SECS - BALANS.mothSit - first) / n;
   const moths = Array.from({ length: n }, (_, i) => ({ at: first + slot * (i + rng() * 0.8), side: (rng() < 0.5 ? -1 : 1) as Side }));
   return { waves, gusts, moths };
 }
 
-/** Moment wiatru w chwili t (s): od 20% siły na starcie do 100% na końcu. Dodatni = w prawo. */
+/** Moment wiatru w chwili t (s): coraz mocniejszy. Dodatni = w prawo. */
 export function balansWind(p: BalansPlan, t: number): number {
   let wave = 0;
   for (const s of p.waves) wave += s.amp * dsin((s.freq * t + s.phase) * 6.283185307179586);
@@ -66,7 +72,7 @@ export function balansWind(p: BalansPlan, t: number): number {
     const u = (t - g.at) / g.dur;
     if (u > 0 && u < 1) gust += g.power * 4 * u * (1 - u);
   }
-  return (0.2 + (0.8 * t) / 25) * (wave * BALANS.wind + gust * BALANS.gust);
+  return force(t) * (wave * BALANS.wind + gust * BALANS.gust);
 }
 
 /** Ile waży teraz ćma (0–1): siada i wzbija się przez 0,2 s. */
@@ -101,7 +107,7 @@ export function advanceBalans(s: BalansState, toStep: number) {
   const end = Math.min(toStep, BALANS.steps);
   while (s.step < end && s.fellAt == null) {
     const t = s.step * dt;
-    let torque = balansWind(s.plan, t) + BALANS.kPea * s.x - BALANS.damp * s.w - BALANS.spring * s.a;
+    let torque = balansWind(s.plan, t) + BALANS.kPea * (1 + (BALANS.tire * t) / SECS) * s.x - BALANS.damp * s.w - BALANS.spring * s.a;
     for (const m of s.plan.moths) torque += m.side * BALANS.moth * mothWeight(m.at, t);
     s.w += torque * dt;
     s.a += s.w * dt;
@@ -129,9 +135,9 @@ export function releaseBalans(s: BalansState) {
   s.hold = 0;
 }
 
-/** Spadł: czas w ms (do 24 999). Dotrwał: 25 000 + do 1000 za stanie blisko środka. */
+/** Spadł: czas w ms (do 59 999). Dotrwał: 60 000 + do 1000 za stanie blisko środka. */
 export function balansScore(s: BalansState): number {
-  if (s.fellAt != null) return Math.min(24_999, Math.floor((s.fellAt * 1000) / STEPS_PER_SEC));
+  if (s.fellAt != null) return Math.min(59_999, Math.floor((s.fellAt * 1000) / STEPS_PER_SEC));
   if (s.step < BALANS.steps) return Math.floor((s.step * 1000) / STEPS_PER_SEC);
-  return 25_000 + Math.round((1 - s.sumAbs / BALANS.steps) * 1000);
+  return 60_000 + Math.round((1 - s.sumAbs / BALANS.steps) * 1000);
 }

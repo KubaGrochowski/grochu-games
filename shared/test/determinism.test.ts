@@ -19,6 +19,13 @@ import {
   rzutScore,
   rzutTargets,
   shootRzut,
+  windLevel,
+  REFLEKS,
+  SIMON_RUN,
+  formatScore,
+  refleksDelays,
+  roundPoints,
+  simonSequence,
   type Side,
 } from '../src/index.ts';
 
@@ -95,22 +102,22 @@ test('czas z fizyki zgadza się z metadanymi gry', () => {
 test('balans: ćmy i wynik zgodne z zasadami', () => {
   for (let seed = 1; seed <= 300; seed++) {
     const { moths } = balansPlan(seed);
-    assert.ok(moths.length === 3 || moths.length === 4);
-    for (const m of moths) assert.ok(m.at - BALANS.mothWarn >= 6 && m.at + BALANS.mothSit <= 25);
+    assert.ok(moths.length === 9 || moths.length === 10);
+    for (const m of moths) assert.ok(m.at - BALANS.mothWarn >= 6 && m.at + BALANS.mothSit <= 60);
   }
   const s = newBalans(5);
   advanceBalans(s, BALANS.steps); // bez ruchu groszek spada
-  assert.ok(s.fellAt != null && balansScore(s) < 25_000);
+  assert.ok(s.fellAt != null && balansScore(s) < 60_000);
   const still = { ...newBalans(5), step: BALANS.steps, sumAbs: 0 };
-  assert.equal(balansScore(still), 26_000);
+  assert.equal(balansScore(still), 61_000);
 });
 
-test('rzut: strąk coraz dalej, wiatr od zera, podgląd = prawdziwy lot', () => {
+test('rzut: strąk coraz dalej, wiatr 1–5, podgląd = prawdziwy lot', () => {
   for (let seed = 1; seed <= 300; seed++) {
     const t = rzutTargets(seed);
-    assert.equal(t.length, 5);
-    assert.equal(t[0].wind, 0);
-    for (let i = 1; i < 5; i++) assert.ok(t[i].dist > t[i - 1].dist);
+    assert.equal(t.length, 8);
+    for (const x of t) assert.ok(windLevel(x.wind) >= 1 && windLevel(x.wind) <= 5);
+    for (let i = 1; i < 8; i++) assert.ok(t[i].dist > t[i - 1].dist);
     const s = newRzut(seed);
     const path = rzutPath(t[0], -50, 50);
     shootRzut(s, -50, 50);
@@ -123,12 +130,47 @@ test('rzut: strąk coraz dalej, wiatr od zera, podgląd = prawdziwy lot', () => 
 test('rzut: kto nie strzela, dostaje 0; za krótkie naciągnięcie nie strzela', () => {
   const s = newRzut(3);
   assert.equal(shootRzut(s, -5, 5), false);
-  advanceRzut(s, RZUT.aimSteps);
-  assert.equal(s.end, 'late');
   advanceRzut(s, RZUT.steps);
   assert.equal(rzutScore(s), 0);
 });
 
 test('własny sinus zgadza się z Math.sin', () => {
   for (let x = -40; x < 40; x += 0.01) assert.ok(Math.abs(dsin(x) - Math.sin(x)) < 1e-7);
+});
+
+test('punkty: 3 za gorszych, 1 za remis (przykłady z ustaleń)', () => {
+  const cases: [number[], number[]][] = [
+    [[1, 2], [3, 0]],
+    [[1, 1], [1, 1]],
+    [[1, 2, 3], [6, 3, 0]],
+    [[1, 1, 2], [4, 4, 0]],
+    [[1, 2, 2], [6, 1, 1]],
+    [[1, 1, 1], [2, 2, 2]],
+    [[1, 2, 3, 4], [9, 6, 3, 0]],
+    [[1, 1, 2, 3], [7, 7, 3, 0]],
+    [[1, 2, 3, 3], [9, 6, 1, 1]],
+    [[1, 1, 1, 1], [3, 3, 3, 3]],
+    [[1, 2, 3, 4, 5], [12, 9, 6, 3, 0]],
+    [[1, 1, 2, 3, 4], [10, 10, 6, 3, 0]],
+    [[1, 1, 1, 1, 1], [4, 4, 4, 4, 4]],
+  ];
+  for (const [keys, points] of cases) assert.deepEqual(roundPoints(keys), points);
+  assert.deepEqual(roundPoints([1, null, null]), [6, 0, 0]);
+});
+
+test('refleks i simon: plansze z seeda', () => {
+  const delays = refleksDelays(mulberry32(7));
+  assert.equal(delays.length, 5);
+  for (let seed = 1; seed < 300; seed++) for (const d of refleksDelays(mulberry32(seed))) assert.ok(d >= 2000 && d <= 4000);
+  const worst = 5 * (REFLEKS.delayMaxMs + REFLEKS.timeoutMs) + 4 * REFLEKS.pauseMs + 900;
+  assert.ok(worst < GAMES.refleks.durationMs);
+  assert.equal(simonSequence(5).length, SIMON_RUN.to);
+  assert.notDeepEqual(simonSequence(5, 0), simonSequence(5, 1));
+});
+
+test('wyniki wyścigów pokazują czas', () => {
+  assert.equal(formatScore('celownik', 1_000_000 - 41_230), '50 w 41,23 s');
+  assert.equal(formatScore('celownik', 37), '37 złapanych');
+  assert.equal(formatScore('simon', 100_000 - 38_200), '8 w 38,20 s');
+  assert.equal(formatScore('balans', 60_900), '60 s +900');
 });

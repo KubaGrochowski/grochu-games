@@ -16,7 +16,7 @@ const fmt = (score: number | null, gameId: BattleRound['gameId']) =>
 
 /**
  * Koniec rundy (spec 1.4, scena 6): paski wypełniają się światłem do nowej sumy,
- * groszki przeskakują na swoje pozycje w tabeli, „+10/+6…” w kolorze świetlika.
+ * groszki przeskakują na swoje pozycje w tabeli, „+3/+6…” w kolorze świetlika.
  */
 export function RoundResults({ b, round, myId }: { b: BattleState; round: BattleRound; myId: string }) {
   const { showEmote } = useBattle();

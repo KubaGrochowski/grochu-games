@@ -18,14 +18,14 @@ const COUNTDOWN_MS = 3000;
 
 const GOALS: Record<GameId, [number, number]> = {
   refleks: [300, 450],
-  celownik: [28, 16],
-  simon: [6, 4],
+  celownik: [955_000, 925_000],
+  simon: [8, 5],
   matma: [20, 12],
   ile: [8, 5],
   stroop: [22, 12],
   klikacz: [70, 45],
-  balans: [25000, 12000],
-  rzut: [10, 5],
+  balans: [30000, 12000],
+  rzut: [15, 7],
 };
 
 function newSeed() {
@@ -99,9 +99,6 @@ export function GameTest({ gameId }: { gameId: GameId }) {
                   <GameIcon id={gameId} size={48} />
                 </span>
                 <p>{game.instructions}</p>
-                <p className="gt__meta">
-                  {game.durationMs / 1000} s · {game.scoreDirection === 'lower' ? 'mniej = lepiej' : 'więcej = lepiej'}
-                </p>
                 <TimedBar startAt={introAt} durationMs={INTRO_MS - 150} />
               </div>
             </Panel>

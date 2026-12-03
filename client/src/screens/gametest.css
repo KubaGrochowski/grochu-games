@@ -51,10 +51,6 @@
   width: 100%;
   margin-top: 8px;
 }
-.gt__meta {
-  font-size: 13px;
-  color: var(--ui-gray-3);
-}
 .gt__game {
   position: relative;
   height: 100%;

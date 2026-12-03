@@ -1,8 +1,8 @@
-import { GAMES } from '@grochu/shared';
-import { POINTS, type BattlePlayer, type BattleRound } from './types';
+import { GAMES, roundPoints } from '@grochu/shared';
+import type { BattlePlayer, BattleRound } from './types';
 
 /**
- * Miejsca i punkty rundy — kopia `_finalize_round` z 0004_battles.sql dla bitew bez bazy (bot, demo).
+ * Miejsca i punkty rundy — kopia `_finalize_round` z 0014_rules.sql dla bitew bez bazy (bot, demo).
  * Zmienia przekazane obiekty.
  */
 export function scoreRound(r: BattleRound, rounds: BattleRound[], players: BattlePlayer[], now: number) {
@@ -13,9 +13,10 @@ export function scoreRound(r: BattleRound, rounds: BattleRound[], players: Battl
   }
   const scored = r.scores.filter((s) => s.score != null);
   const key = (s: { score: number | null }) => (lower ? s.score! : -s.score!);
-  for (const s of r.scores) {
+  const points = roundPoints(r.scores.map((s) => (s.score == null ? null : key(s))));
+  for (const [i, s] of r.scores.entries()) {
     s.place = s.score == null ? scored.length + 1 : 1 + scored.filter((o) => key(o) < key(s)).length;
-    s.points = s.score == null ? 0 : (POINTS[s.place - 1] ?? 0);
+    s.points = points[i];
   }
   r.scores.sort((a, b) => (a.place ?? 9) - (b.place ?? 9));
   r.finalizedAt = now;

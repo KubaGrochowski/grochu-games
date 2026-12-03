@@ -188,26 +188,26 @@ Typy w `/shared/src/items.ts` (`Slot`, `Rarity`, `Item`).
 ### 1.9 Zasady bitwy
 
 - Wybierasz 1–4 osoby online → BATTLE → zaproszenie ważne 30 s. Start, gdy ≥1 przyjmie.
-- 5 rund. Runda = ruletka (3 s) → instrukcja (2–3 s) → odliczanie → gra (20–30 s) → wyniki (5 s).
+- 5 rund. Runda = ruletka (3 s) → instrukcja (2–3 s) → odliczanie → gra (10–60 s, wyścig bez limitu) → wyniki (5 s).
 - Ta sama minigra dla wszystkich, bez powtórek w meczu.
 - **Serwer losuje minigrę i seed** + `startAt` — identyczna plansza, ten sam start.
-- Punkty 10/6/4/2/1. Brak wyniku = ostatnie miejsce.
+- Punkty za rundę = 3 × gracze z gorszym wynikiem + 1 × gracze z takim samym. Brak wyniku = 0 i ostatnie miejsce.
 - Koniec: podium, Świetliki, „Rewanż” (wszyscy klikają) lub „Do ogródka”. Historia zapisywana.
 
 **Minigry:**
 
 | id | Nazwa | Mechanika | Wynik |
 |---|---|---|---|
-| refleks | Refleks | losowo zapala się świetlik → klik; falstart = kara | czas (mniej lepiej), 3 próby, średnia |
-| celownik | Celownik | świetliki w miejscach z seeda, łap | złapane w 20 s |
-| simon | Simon | powtórz sekwencję 4 grzybków | długość sekwencji |
+| refleks | Refleks | losowo zapala się świetlik → klik; falstart = kara | średnia z 5 prób (mniej lepiej); 3 s przerwy, zapala się po 2–4 s |
+| celownik | Celownik | świetliki w miejscach z seeda, łap | kto pierwszy złapie 50; reszta wg liczby złapanych |
+| simon | Simon | powtórz sekwencję 4 grzybków | sekwencje 4–8 w minutę, pomyłka = od początku; kto skończy 8, liczy się czas |
 | matma | Matma | działania z seeda, klawiatura | poprawne w 30 s |
 | ile | Ile ich? | świetliki 1 s, wpisz ile, 6 rund | suma błędów (mniej lepiej) |
 | stroop | Stroop | wybierz kolor czcionki | poprawne w 30 s |
 | literki | Literki | słowa z 7 liter (`/shared/words-pl.json`) | suma długości |
 | klikacz | Klikacz | kliknięcia — groszek „ładuje” światło | kliknięcia w 10 s |
-| balans | Balans na Liściu | tap lewo/prawo, nie spadnij z liścia (wiatr, podmuchy, ćmy z seeda) | czas w ms; kto dotrwa 25 s: 25 000 + do 1000 za stanie na środku |
-| rzut | Rzut do Strąka | proca: przeciągnij i puść, 5 rzutów, coraz dalej i mocniejszy wiatr | środek 3, brzeg 1, pudło 0 (0–15) w 30 s |
+| balans | Balans na Liściu | tap lewo/prawo, nie spadnij z liścia (wiatr, podmuchy, ćmy z seeda) | czas w ms; kto dotrwa minuty: 60 000 + do 1000 za stanie na środku |
+| rzut | Rzut do Strąka | proca: przeciągnij i puść, 8 rzutów, coraz dalej, losowy wiatr 1–5 | środek 3, brzeg 1, pudło 0 (0–24) w 60 s |
 
 ### 1.10 Architektura
 

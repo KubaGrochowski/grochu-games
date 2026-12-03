@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { GAMES, formatScore } from '@grochu/shared';
+import { GAMES, RACE, formatScore } from '@grochu/shared';
 import { MINI_GAMES } from '../games';
 import { Countdown } from '../games/Countdown';
 import { Panel } from '../ui/Panel';
@@ -141,7 +141,6 @@ function Instr({ round }: { round: BattleRound }) {
             <GameIcon id={g.id} size={48} />
           </span>
           <p>{g.instructions}</p>
-          <p className="gt__meta">{g.scoreDirection === 'lower' ? 'Mniej = lepiej' : 'Więcej = lepiej'}</p>
           {/* pełny chwilę przed odliczaniem — żeby było widać, że doszedł do końca */}
           <TimedBar startAt={toLocal(from)} durationMs={round.startAt - TIMING.countdownMs - from - 200} />
         </div>
@@ -174,11 +173,13 @@ function Play({ b, round, myId, show }: { b: BattleState; round: BattleRound; my
   };
   const finishRef = useRef(onFinish);
   finishRef.current = onFinish;
+  // wyścig skończony przez kogoś innego
+  const stop = round.gameId === 'celownik' && round.scores.some((s) => s.userId !== myId && s.score != null && s.score > RACE.goal);
   // ten sam element przez całą rundę: wieści o innych graczach nie przerysowują minigry
   const Game = game?.Component;
   const board = useMemo(
-    () => Game && <Game seed={round.seed} startAt={startLocal} onFinish={(s) => finishRef.current(s)} />,
-    [Game, round.seed, startLocal],
+    () => Game && <Game seed={round.seed} startAt={startLocal} onFinish={(s) => finishRef.current(s)} stop={stop} />,
+    [Game, round.seed, startLocal, stop],
   );
   if (!board) return <div className="bcenter t-on-dark">Ta minigra jeszcze nie istnieje w tej wersji gry.</div>;
 

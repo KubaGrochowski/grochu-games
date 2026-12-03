@@ -2,25 +2,24 @@
  * Rzut do Strąka — sama fizyka, bez rysowania (stały krok 1/120 s, patrz balans.ts).
  * Świat każdego rzutu: (0, 0) = ziemia pod procą, x w prawo, y w DÓŁ (w górę = ujemne), jednostki ≈ piksele.
  */
-import { mulberry32 } from './rng.ts';
+import { mulberry32, randInt } from './rng.ts';
 import { STEPS_PER_SEC } from './fixedstep.ts';
 
 export const RZUT = {
-  /** 30 s. */
-  steps: 30 * STEPS_PER_SEC,
-  throws: 5,
-  /** Na wycelowanie (kroki); potem rzut przepada. */
-  aimSteps: 6 * STEPS_PER_SEC,
+  /** Minuta na wszystkie rzuty; na pojedynczy limitu nie ma. */
+  steps: 60 * STEPS_PER_SEC,
+  throws: 8,
   /** Pokazanie wyniku + przejazd do następnego strąka. */
-  restSteps: Math.round(1.6 * STEPS_PER_SEC),
+  restSteps: Math.round(1.4 * STEPS_PER_SEC),
   gravity: 600,
   /** Najdłuższe i najkrótsze naciągnięcie. */
   maxPull: 120,
   minPull: 14,
   /** Prędkość na jednostkę naciągnięcia. */
   power: 4.4,
-  /** Najmocniejszy wiatr (przyspieszenie poziome) w ostatnim rzucie. */
-  maxWind: 150,
+  /** Siła wiatru losuje się od 1 do `windMax`; `windUnit` = przyspieszenie poziome na stopień. */
+  windMax: 5,
+  windUnit: 30,
   /** Groszek w procy; promień groszka. */
   slingY: -62,
   radius: 12,
@@ -40,23 +39,22 @@ export interface RzutTarget {
   wind: number;
 }
 
-/** 5 rzutów z seeda: strąk coraz dalej, wiatr od zera do mocnego. */
+/** 8 rzutów z seeda: strąk coraz dalej, wiatr losowy — siła 1–5, w lewo albo w prawo. */
 export function rzutTargets(seed: number): RzutTarget[] {
   const rng = mulberry32(seed);
   return Array.from({ length: RZUT.throws }, (_, i) => {
-    const dist = Math.round(130 + i * 31 + (rng() - 0.5) * 22);
+    const dist = Math.round(130 + i * 18 + (rng() - 0.5) * 14);
     const sign = rng() < 0.5 ? -1 : 1;
-    const power = (i / (RZUT.throws - 1)) * (0.65 + rng() * 0.35);
-    return { dist, wind: i === 0 ? 0 : Math.round(sign * power * RZUT.maxWind) };
+    return { dist, wind: sign * randInt(rng, 1, RZUT.windMax) * RZUT.windUnit };
   });
 }
 
-/** Siła wiatru pokazywana graczowi: 0–10. */
-export const windLevel = (wind: number) => Math.round((Math.abs(wind) / RZUT.maxWind) * 10);
+/** Siła wiatru pokazywana graczowi: 1–5. */
+export const windLevel = (wind: number) => Math.round(Math.abs(wind) / RZUT.windUnit);
 
 export type RzutPhase = 'aim' | 'fly' | 'rest' | 'over';
-/** Jak skończył się rzut: środek, brzeg, ziemia, poza ekranem, nie strzelił. */
-export type RzutEnd = 'inner' | 'edge' | 'ground' | 'out' | 'late';
+/** Jak skończył się rzut: środek, brzeg, ziemia, poza ekranem. */
+export type RzutEnd = 'inner' | 'edge' | 'ground' | 'out';
 
 export interface RzutState {
   targets: RzutTarget[];
@@ -118,9 +116,8 @@ export function advanceRzut(s: RzutState, toStep: number) {
   const end = Math.min(toStep, RZUT.steps);
   while (s.step < end && s.phase !== 'over') {
     s.step++;
-    if (s.phase === 'aim') {
-      if (s.step - s.since >= RZUT.aimSteps) finishThrow(s, 'late');
-    } else if (s.phase === 'fly') {
+    if (s.phase === 'aim') continue;
+    if (s.phase === 'fly') {
       const hit = flyStep(s, s.targets[s.n]);
       if (hit) finishThrow(s, hit);
     } else if (s.step - s.since >= RZUT.restSteps) {

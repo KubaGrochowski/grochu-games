@@ -38,7 +38,8 @@ const ease = (u: number) => u * u * (3 - 2 * u);
 const clamp = (u: number) => Math.max(0, Math.min(1, u));
 
 /**
- * Rzut do Strąka: odciągnij groszka palcem (w dowolnym miejscu ekranu), puść i traf do strąka; 5 rzutów.
+ * Rzut do Strąka: odciągnij groszka palcem (w dowolnym miejscu ekranu), puść i traf do strąka; 8 rzutów w minutę.
+ * Po ostatnim wynik idzie od razu.
  * Cała fizyka w `shared/src/rzut.ts` (stały krok), tu tylko rysowanie i dotyk.
  */
 export function Rzut({ seed, startAt, onFinish }: MiniGameProps) {
@@ -65,7 +66,7 @@ export function Rzut({ seed, startAt, onFinish }: MiniGameProps) {
   const stage = useGameClock(startAt, DUR, () => {
     advanceRzut(sim, RZUT.steps);
     const score = rzutScore(sim);
-    setEmote(score >= 5 ? 'happy' : 'sad');
+    setEmote(score >= 8 ? 'happy' : 'sad');
     finish(score);
   });
 
@@ -114,7 +115,7 @@ export function Rzut({ seed, startAt, onFinish }: MiniGameProps) {
     const Y = (y: number) => ground + y * k;
 
     const target = sim.targets[Math.min(sim.targets.length - 1, sim.n + (ride > 0.5 ? 1 : 0))];
-    const wind = target.wind / RZUT.maxWind;
+    const wind = target.wind / (RZUT.windMax * RZUT.windUnit);
     drawNight(f, ground);
     air.draw(f, wind, cam - lastCam.current);
     lastCam.current = cam;
@@ -172,9 +173,8 @@ export function Rzut({ seed, startAt, onFinish }: MiniGameProps) {
         x = sim.x;
         y = -PEA_FEET;
       } else if (sim.end === 'out') opacity = 0;
-      else inSling = true;
     }
-    if (sim.phase === 'over' && sim.end !== 'ground' && sim.end !== 'edge') opacity = sim.end === 'late' ? 1 : 0;
+    if (sim.phase === 'over' && sim.end !== 'ground' && sim.end !== 'edge') opacity = 0;
 
     for (const i of ride > 0 ? [sim.n, sim.n + 1] : [sim.n]) {
       const here = i === n;
@@ -208,21 +208,12 @@ export function Rzut({ seed, startAt, onFinish }: MiniGameProps) {
       }
       ctx.globalAlpha = 1;
     }
-    // ile czasu na ten rzut
-    if (sim.phase === 'aim' && stage === 'run') {
-      const u = 1 - clamp((at - sim.since) / RZUT.aimSteps);
-      ctx.strokeStyle = u < 0.35 ? '#c46a7a' : 'rgba(232, 245, 200, 0.55)';
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.arc(X(n, x), Y(y), 30 * k, -Math.PI / 2, -Math.PI / 2 + u * Math.PI * 2);
-      ctx.stroke();
-    }
 
     // środek ciała w rysunku 100×120 to (50, 64) — tam jest też punkt obrotu i skalowania
     placePea(pea.current, X(n, x) - 50, Y(y) - 64, rot, (PEA * k * size) / 100, opacity);
 
     if (stage !== 'end') {
-      const sad = sim.end === 'ground' || sim.end === 'out' || sim.end === 'late';
+      const sad = sim.end === 'ground' || sim.end === 'out';
       setEmote(sim.phase === 'aim' ? (pulled ? 'angry' : 'calm') : sim.phase === 'fly' ? 'shocked' : ride > 0 ? 'calm' : sad ? 'sad' : 'happy');
     }
 
@@ -245,7 +236,7 @@ export function Rzut({ seed, startAt, onFinish }: MiniGameProps) {
       }
       setPop({
         id: shown.current,
-        text: pts ? `+${pts}` : sim.end === 'late' ? 'Za późno!' : 'Pudło',
+        text: pts ? `+${pts}` : 'Pudło',
         x: Math.max(84, Math.min(w - 84, px)),
         y: Math.max(40, py - 60),
         kind: pts === 3 ? 'gold' : pts ? 'one' : 'miss',
@@ -255,6 +246,7 @@ export function Rzut({ seed, startAt, onFinish }: MiniGameProps) {
     const nn = Math.min(RZUT.throws, sim.points.length + (sim.phase === 'rest' || sim.phase === 'over' ? 0 : 1));
     const score = rzutScore(sim);
     const over = sim.phase === 'over';
+    if (over) finish(score);
     setView((v) => (v.n === nn && v.score === score && v.over === over ? v : { n: nn, score, over }));
   });
 
@@ -299,8 +291,7 @@ export function Rzut({ seed, startAt, onFinish }: MiniGameProps) {
         )}
         {view.over && stage === 'run' && (
           <p className="rzut__msg t-display t-on-dark" role="status">
-            {view.score}/15
-            <small>Wszystkie rzuty za Tobą — czekaj na koniec czasu</small>
+            {view.score}/{RZUT.throws * 3}
           </p>
         )}
         {(stage === 'pre' || (view.n <= 1 && view.score === 0 && !pop)) && <p className="rzut__hint t-display t-on-dark">Odciągnij palcem w lewo i w dół</p>}
@@ -399,7 +390,7 @@ function drawPod({ ctx, now }: Frame, x: number, ground: number, k: number, clos
   ctx.restore();
 }
 
-/** Strzałka wiatru i jego siła (0–10) nad strąkiem. */
+/** Strzałka wiatru i jego siła (1–5) nad strąkiem. */
 function drawWind({ ctx, now }: Frame, x: number, y: number, t: RzutTarget) {
   const power = windLevel(t.wind);
   ctx.save();
@@ -415,24 +406,21 @@ function drawWind({ ctx, now }: Frame, x: number, y: number, t: RzutTarget) {
     ctx.fillStyle = '#fffdf2';
     ctx.fillText(s, 0, dy);
   };
-  if (!power) text('bez wiatru', 15, 0);
-  else {
-    text(String(power), 22, -14);
-    const dir = Math.sign(t.wind);
-    const len = 12 + power * 2.2;
-    const push = Math.sin(now / 220) * 2 * dir;
-    ctx.beginPath();
-    ctx.moveTo(-dir * len + push, 8);
-    ctx.lineTo(dir * len + push, 8);
-    ctx.moveTo(dir * (len - 8) + push, 1);
-    ctx.lineTo(dir * len + push, 8);
-    ctx.lineTo(dir * (len - 8) + push, 15);
-    ctx.strokeStyle = '#0e0d12';
-    ctx.lineWidth = 8;
-    ctx.stroke();
-    ctx.strokeStyle = '#9fc3e6';
-    ctx.lineWidth = 4;
-    ctx.stroke();
-  }
+  text(String(power), 22, -14);
+  const dir = Math.sign(t.wind);
+  const len = 12 + power * 4.4;
+  const push = Math.sin(now / 220) * 2 * dir;
+  ctx.beginPath();
+  ctx.moveTo(-dir * len + push, 8);
+  ctx.lineTo(dir * len + push, 8);
+  ctx.moveTo(dir * (len - 8) + push, 1);
+  ctx.lineTo(dir * len + push, 8);
+  ctx.lineTo(dir * (len - 8) + push, 15);
+  ctx.strokeStyle = '#0e0d12';
+  ctx.lineWidth = 8;
+  ctx.stroke();
+  ctx.strokeStyle = '#9fc3e6';
+  ctx.lineWidth = 4;
+  ctx.stroke();
   ctx.restore();
 }

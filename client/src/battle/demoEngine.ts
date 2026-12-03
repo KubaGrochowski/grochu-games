@@ -3,10 +3,11 @@
  * z botami-znajomymi, którzy przyjmują wyzwania i wysyłają wyniki. Do oglądania bitwy bez
  * drugiego konta. Logika celowo odwzorowuje funkcje w bazie (te same czasy i punktacja).
  */
-import { CRATES, DUPLICATE_REFUND, GAMES, ITEMS, PITY_LIMIT, WIN_REWARD, type CrateId, type GameId, type Rarity } from '@grochu/shared';
+import { CRATES, DUPLICATE_REFUND, GAMES, ITEMS, PITY_LIMIT, RACE, WIN_REWARD, type CrateId, type GameId, type Rarity } from '@grochu/shared';
 import { DEMO_FRIENDS, DEMO_ME, demoForcedRarity, demoInventory, demoLook, demoWallet } from '../lib/demo';
 import { MINI_GAMES } from '../games';
 import { scoreRound } from './scoring';
+import { botCaught, botPlayMs, encodeBot } from './bot';
 import { TIMING, type BattlePlayer, type BattleRound, type BattleState } from './types';
 
 let battle: BattleState | null = null;
@@ -28,18 +29,29 @@ const err = (code: string) => new Error(code);
 /** Typowe wyniki botów (przeciętny gracz). */
 const BOT_SCORES: Record<GameId, [number, number]> = {
   refleks: [220, 480],
-  celownik: [16, 32],
+  celownik: [80_000, 40_000],
   simon: [4, 8],
   matma: [10, 22],
   ile: [4, 9],
   stroop: [14, 26],
   klikacz: [45, 80],
-  balans: [6000, 25900],
-  rzut: [3, 11],
+  balans: [5000, 40000],
+  rzut: [4, 18],
 };
+
+/** Boty w wyścigu: oddają wynik, gdy ktoś dobiegnie pierwszy. */
+let raceWatch: (() => void)[] = [];
+/** Jak `submit_score` w bazie: zwycięzca wyścigu zamyka rundę. */
+function checkRace(r: BattleRound) {
+  if (r.gameId !== 'celownik' || !r.scores.some((s) => (s.score ?? 0) > RACE.goal)) return;
+  const rest = raceWatch;
+  raceWatch = [];
+  rest.forEach((give) => later(400, give));
+}
 
 function newRound(n: number, spinAt: number) {
   if (!battle) return;
+  raceWatch = [];
   const used = battle.rounds.map((r) => r.gameId);
   const pool = (Object.keys(MINI_GAMES) as GameId[]).filter((g) => !used.includes(g));
   const ids = pool.length ? pool : (Object.keys(MINI_GAMES) as GameId[]);
@@ -57,18 +69,21 @@ function newRound(n: number, spinAt: number) {
   };
   battle.rounds.push(r);
   battle.round = n;
-  // każda gra trwa do końca paska, więc boty kończą równo z zegarem
   for (const p of battle.players) {
     if (p.id === DEMO_ME.id || p.status !== 'accepted') continue;
-    const playMs = GAMES[gameId].durationMs + Math.random() * 600;
-    later(startAt - Date.now() + playMs, () => {
-      if (!battle || battle.round !== n || r.finalizedAt) return;
-      const [lo, hi] = BOT_SCORES[gameId];
-      const score = Math.round(lo + Math.random() * (hi - lo));
-      r.scores.push({ userId: p.id, score, place: null, points: 0 });
+    const [lo, hi] = BOT_SCORES[gameId];
+    const score = encodeBot(gameId, Math.round(lo + Math.random() * (hi - lo)), Math.random());
+    const give = () => {
+      if (!battle || battle.round !== n || r.finalizedAt || r.scores.some((s) => s.userId === p.id)) return;
+      // ktoś był szybszy w wyścigu
+      const won = gameId === 'celownik' ? Math.max(0, ...r.scores.map((s) => s.score ?? 0)) : 0;
+      r.scores.push({ userId: p.id, score: won > RACE.goal ? botCaught(score, RACE.win - won) : score, place: null, points: 0 });
+      checkRace(r);
       tick();
       emit();
-    });
+    };
+    later(startAt - Date.now() + botPlayMs(gameId, score, r.seed), give);
+    if (gameId === 'celownik') raceWatch.push(give);
   }
   later(r.endAt - Date.now() + 50, () => {
     tick();
@@ -240,6 +255,7 @@ export async function demoCall(fn: string, args: Record<string, unknown> = {}): 
       if (score < lo || score > hi) throw err('score_out_of_range');
       if (r.scores.some((s) => s.userId === DEMO_ME.id)) throw err('duplicate key round_scores');
       r.scores.push({ userId: DEMO_ME.id, score, place: null, points: 0 });
+      checkRace(r);
       tick();
       emit();
       return clone();

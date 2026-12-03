@@ -10,14 +10,14 @@ import { C, SLOTS, VIEW, backPath, bottomPath, frontPath, rimY, slotAt } from '.
 import './loading.css';
 
 const TIPS = [
-  'Tapnij swojego groszka na ekranie głównym — wkurzy się jeszcze bardziej!',
-  'Przytrzymaj znajomego na liście, żeby zobaczyć Wasz bilans.',
-  'Duplikat ze skrzynki zamienia się w Świetliki.',
-  'W Balansie na Liściu liczy się też to, jak blisko środka stoisz.',
-  'W Rzucie do Strąka wiatr widać po lecących liściach.',
-  'Wygrana bitwa to 50 Świetlików.',
-  'W Matmie pomyłka zabiera punkt — nie klikaj na ślepo.',
-  'Nikogo nie ma? Po BATTLE możesz zagrać z botem.',
+  'Tapnij swojego groszka — wkurzy się!',
+  'Przytrzymaj znajomego, żeby zobaczyć bilans.',
+  'Duplikat zamienia się w Świetliki.',
+  'W Balansie trzymaj się środka.',
+  'W Rzucie patrz na strzałkę wiatru.',
+  'Wygrana bitwa = 50 Świetlików.',
+  'W Matmie pomyłka = −1.',
+  'Nikogo nie ma? Zagraj z botem.',
 ];
 
 /** Scenki czekania, gdy ładowanie stoi. */

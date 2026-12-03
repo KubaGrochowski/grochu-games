@@ -82,5 +82,3 @@ export const TIMING = {
   rematchMs: 120_000,
   rounds: 5,
 } as const;
-
-export const POINTS = [10, 6, 4, 2, 1];
