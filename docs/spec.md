@@ -206,6 +206,8 @@ Typy w `/shared/src/items.ts` (`Slot`, `Rarity`, `Item`).
 | stroop | Stroop | wybierz kolor czcionki | poprawne w 30 s |
 | literki | Literki | słowa z 7 liter (`/shared/words-pl.json`) | suma długości |
 | klikacz | Klikacz | kliknięcia — groszek „ładuje” światło | kliknięcia w 10 s |
+| balans | Balans na Liściu | tap lewo/prawo, nie spadnij z liścia (wiatr, podmuchy, ćmy z seeda) | czas w ms; kto dotrwa 25 s: 25 000 + do 1000 za stanie na środku |
+| rzut | Rzut do Strąka | proca: przeciągnij i puść, 5 rzutów, coraz dalej i mocniejszy wiatr | środek 3, brzeg 1, pudło 0 (0–15) w 30 s |
 
 ### 1.10 Architektura
 

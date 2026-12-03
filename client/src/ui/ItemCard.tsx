@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react';
-import { FREE_SLOTS, RARITY_LABELS, SLOT_LABELS, type Item } from '@grochu/shared';
+import { FREE_SLOTS, RARITY_LABELS, SLOT_LABELS, type Item, type Slot } from '@grochu/shared';
 import { CheckIcon } from './icons';
 import { sfx } from '../lib/sfx';
 
@@ -9,11 +9,14 @@ interface Props {
   onClick?: () => void;
   /** Założony (szafa). */
   equipped?: boolean;
-  /** Niezdobyty — przygaszony, z kłódką. */
+  /** Niezdobyty — tajemnica: sam kształt, „???” i kłódka. */
   locked?: boolean;
-  /** Przymierzany. */
+  /** Stuknięty (niezdobyty). */
   selected?: boolean;
 }
+
+/** Sam kształt nic tu nie mówi (zawsze groszek) — dokładamy znak zapytania. */
+const NO_SHAPE: Slot[] = ['skin', 'emote'];
 
 const ORBIT_FLIES = [0, 72, 144, 216, 288];
 
@@ -32,6 +35,7 @@ export function ItemCard({ item, art, onClick, equipped, locked, selected }: Pro
       <span className="item-card__slot">{SLOT_LABELS[item.slot]}</span>
       <span className="item-card__art">
         {art}
+        {locked && NO_SHAPE.includes(item.slot) && <span className="item-card__mystery t-display">?</span>}
         {item.rarity === 'legendary' && (
           <span className="orbit" aria-hidden="true">
             {ORBIT_FLIES.map((deg, i) => (
@@ -44,7 +48,7 @@ export function ItemCard({ item, art, onClick, equipped, locked, selected }: Pro
           </span>
         )}
       </span>
-      <span className="item-card__name">{item.name}</span>
+      <span className="item-card__name">{locked ? '???' : item.name}</span>
       <span className="item-card__rarity">{FREE_SLOTS.includes(item.slot) ? 'Darmowe' : RARITY_LABELS[item.rarity]}</span>
       {equipped && (
         <span className="item-card__check">

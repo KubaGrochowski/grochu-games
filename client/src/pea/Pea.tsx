@@ -261,7 +261,7 @@ export function Pea({
           </g>
 
           {/* wąs grochu */}
-          <g className={floating && emote !== 'shocked' ? 'pea-tendril' : undefined}>
+          <g data-part="tendril" className={floating && emote !== 'shocked' ? 'pea-tendril' : undefined}>
             <motion.path
               d={TENDRIL.curly}
               initial={false}

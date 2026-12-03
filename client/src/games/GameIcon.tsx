@@ -92,9 +92,38 @@ const ICONS: Record<GameId, () => JSX.Element> = {
       <Glow cx={14} cy={42} r={3} />
     </>
   ),
+  // Balans — przechylony liść na łodydze, na nim groszek
+  balans: () => (
+    <>
+      <path {...S} d="M24 31 v15" />
+      <path {...S} d="M4 25 q18 -6 40 11 q-24 5 -40 -11 z" />
+      <circle {...S} stroke={FF} fill={FF} cx={17} cy={14} r={6.5} />
+      <path {...S} stroke={FF} d="M32 10 h9 M36 17 h7" />
+    </>
+  ),
+  // Rzut — łuk kropek do otwartego strąka
+  rzut: () => (
+    <>
+      <path {...S} d="M22 32 q11 12 23 0 q-4 13 -12 13 q-8 0 -11 -13 z" />
+      <path {...S} d="M4 44 v-13 M4 31 l-2 -6 M4 31 l4 -6" />
+      <circle fill={FF} cx={10} cy={17} r={2.4} />
+      <circle fill={FF} cx={18} cy={10} r={2.4} />
+      <circle fill={FF} cx={27} cy={10} r={2.4} />
+      <Glow cx={33} cy={20} r={4} />
+    </>
+  ),
 };
 
+/** PNG z assets/games/icon_<id>.png mają pierwszeństwo przed rysunkami. */
+const PNG: Record<string, string> = Object.fromEntries(
+  Object.entries(import.meta.glob<string>('../assets/games/icon_*.png', { eager: true, query: '?url', import: 'default' })).map(([p, url]) => [
+    p.slice(p.lastIndexOf('icon_') + 5, -4),
+    url,
+  ]),
+);
+
 export function GameIcon({ id, size = 40 }: { id: GameId; size?: number }) {
+  if (PNG[id]) return <img src={PNG[id]} width={size} height={size} alt="" draggable={false} />;
   const Icon = ICONS[id];
   return (
     <svg viewBox="0 0 48 48" width={size} height={size} aria-hidden="true" overflow="visible">

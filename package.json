@@ -12,6 +12,7 @@
     "dev": "npm run dev -w client",
     "dev:server": "npm run dev -w server",
     "build": "npm run build -w client",
+    "test": "node --test shared/test/*.test.ts",
     "typecheck": "npm run typecheck -w shared && npm run typecheck -w client && npm run typecheck -w server"
   }
 }

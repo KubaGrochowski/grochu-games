@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
-import { GAMES } from '@grochu/shared';
+import { GAMES, formatScore } from '@grochu/shared';
 import { Panel } from '../ui/Panel';
 import { Pea, type PeaEmote } from '../pea/Pea';
 import { sfx } from '../lib/sfx';
@@ -12,7 +12,7 @@ import { EmoteBar } from './EmoteBar';
 import { TIMING, type BattleRound, type BattleState } from './types';
 
 const fmt = (score: number | null, gameId: BattleRound['gameId']) =>
-  score == null ? 'brak wyniku' : `${score} ${GAMES[gameId].unit}`.trim();
+  score == null ? 'brak wyniku' : formatScore(gameId, score);
 
 /**
  * Koniec rundy (spec 1.4, scena 6): paski wypełniają się światłem do nowej sumy,

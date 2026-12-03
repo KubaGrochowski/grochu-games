@@ -34,6 +34,8 @@ const BOT_SCORES: Record<GameId, [number, number]> = {
   ile: [4, 9],
   stroop: [14, 26],
   klikacz: [45, 80],
+  balans: [6000, 25900],
+  rzut: [3, 11],
 };
 
 function newRound(n: number, spinAt: number) {

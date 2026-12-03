@@ -1,0 +1,52 @@
+.balans__stage {
+  position: absolute;
+  inset: 0;
+  cursor: pointer;
+  touch-action: none; /* przytrzymanie palca nie zamienia się w przewijanie */
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+}
+.balans__canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.balans__pea {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 50% 90.5%;
+  will-change: transform;
+  pointer-events: none;
+}
+.balans__pea [data-part='tendril'] {
+  transform-origin: 50px 35px;
+}
+.balans__msg {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  top: 22%;
+  margin: 0;
+  font-size: 44px;
+  text-align: center;
+  pointer-events: none;
+}
+.balans__msg small {
+  display: block;
+  margin-top: 8px;
+  font-size: 17px;
+}
+.balans__side {
+  position: absolute;
+  bottom: 20px;
+  font-size: 22px;
+  pointer-events: none;
+}
+.balans__side--l {
+  left: 20px;
+}
+.balans__side--r {
+  right: 20px;
+}

@@ -14,6 +14,7 @@ Webowa gra multiplayer (2–5 osób): pojedynki znajomych w losowe minigry, 5 ru
 - `npm run dev:server` — serwer na http://localhost:3001 (`/health`)
 - `npm run typecheck` — wszystkie paczki
 - `npm run build` — build klienta
+- `npm test` — testy determinizmu minigier z fizyką (`shared/test/`; też w publikacji)
 
 ## Zasady
 - Cały tekst UI po polsku. Mobile-first. 60 fps w minigrach.
@@ -45,8 +46,8 @@ Webowa gra multiplayer (2–5 osób): pojedynki znajomych w losowe minigry, 5 ru
   - Rewanż: wszyscy, którzy zostali (min. 2), klikają „Rewanż” w ciągu 2 min; „Do ogródka” = głos „nie”.
   - Demo (`demoEngine.ts`) odwzorowuje nagrody bez limitu dziennego i „tego samego składu”.
 - [x] 9. Ruletka — `client/src/battle/Roulette.tsx` (bęben w ramie z korzeni, rozmycie od prędkości, fake-out, rozbłysk + fala świetlików, groszki patrzą w górę). Pozycja liczona co klatkę (rAF, bez re-renderów) z `spinAt` bazy + plan z seeda rundy → u wszystkich identyczna. Oś czasu: zatrzymanie w 2350 ms z 3000 (`TIMING.spinMs`). Ikony gier: `client/src/games/GameIcon.tsx`. Dźwięki `clack`/`reveal` w `lib/sfx.ts`. Podgląd bez bitwy: katalog `#/katalog` → „Zakręć”.
-- [x] 10. Minigry (było 8, zostało 7 — Literki wycofane) — `client/src/games/<id>/`, rejestr `games/index.ts`. Plansze z seeda: `shared/src/minigames.ts`. Obudowa `games/kit/` (`GameShell`, `useGameClock`, `useFinishOnce` — wynik raz, przycięty do `scoreRange`; `Keypad`). Włączenie w bitwach: `supabase/migrations/0006_all_games.sql` (ponowne uruchomienie 0004 wyłącza nowe gry → uruchom też 0006). Tester `#/gra/<id>`, lista w katalogu. Typowe wyniki botów demo: `BOT_SCORES` w `demoEngine.ts`.
-- [x] 11. Szafa — `client/src/screens/home/Szafa.tsx`, zapis przez RPC `set_equipped` (`supabase/migrations/0007_wardrobe.sql`; skin i mina nie do zdjęcia). Tap w niezdobyty przedmiot = tylko przymiarka, nic nie zapisuje. `useAuth().equip` — zmiana widoczna od razu, zapisy w kolejce, błąd cofa.
+- [x] 10. Minigry (było 8, zostało 7 — Literki wycofane; potem doszły Balans i Rzut) — `client/src/games/<id>/`, rejestr `games/index.ts`. Plansze z seeda: `shared/src/minigames.ts`. Obudowa `games/kit/` (`GameShell`, `useGameClock`, `useFinishOnce` — wynik raz, przycięty do `scoreRange`; `Keypad`). Włączenie w bitwach: `supabase/migrations/0006_all_games.sql` (ponowne uruchomienie 0004 wyłącza nowe gry → uruchom też 0006). Tester `#/gra/<id>`, lista w katalogu. Typowe wyniki botów demo: `BOT_SCORES` w `demoEngine.ts`.
+- [x] 11. Szafa — `client/src/screens/home/Szafa.tsx`, zapis przez RPC `set_equipped` (`supabase/migrations/0007_wardrobe.sql`; skin i mina nie do zdjęcia). Niezdobyty przedmiot = tajemnica (DECYZJA użytkownika): szary kształt, „???”, bez przymiarki; wygląd widać dopiero po wypadnięciu ze skrzynki. `useAuth().equip` — zmiana widoczna od razu, zapisy w kolejce, błąd cofa.
   - Wygląd na żywo: `lookRev` w Presence to tylko sygnał „odśwież” — znajomy dociąga wygląd z bazy (nie da się podrobić). Trwająca bitwa pobiera wygląd ze swojego stanu.
   - Mina z Szafy: `pea/emote.ts` (`equippedEmote`) — intro, podium, karta gracza. Ręczne odpalanie miny w wynikach rundy (spec 1.6) jeszcze NIE zrobione.
   - Przesunięcie strony palcem nie klika elementu pod spodem (`dragged` w `Home.tsx`).
@@ -82,11 +83,14 @@ Baza: `supabase/migrations/0010_tweaks.sql` (ponowne uruchomienie 0005/0007/0008
 - Ładowanie minigry (opis + pasek przed 3-2-1) trwa 8 s: `0012_loading.sql` (ponowne 0004 cofa) i `TIMING.instructionsMs`.
 - Paski, które się zapełniają: `client/src/ui/TimedBar.tsx` (animacja CSS), nie szerokość liczona w Reakcie — spóźniała się i urywała przed końcem.
 - Simon zaczyna od 4 (`SIMON.startLen`). Matma: wybór z dwóch wyników, 100 różnych działań, pomyłka = −1 (inaczej opłaca się klikać na ślepo).
+- Balans na Liściu i Rzut do Strąka (baza: `0013_balans_rzut.sql`): fizyka bez rysowania w `shared/src/balans.ts` i `rzut.ts`, stały krok 1/120 s (`fixedstep.ts`; `dsin` zamiast `Math.sin`, bo przeglądarki różnią się na ostatnim miejscu). Zdarzenie dotyku najpierw dolicza fizykę do swojej chwili. Canvas i tło: `games/kit/scene.ts`; groszek = `<Pea>` przesuwany stylem, bez re-renderów. Groszek nie ma rąk → panika = drżenie i wąs. Kto spadnie, czeka do końca paska. Wynik pokazuj przez `formatScore`.
+- Ikony gier PNG: `client/src/assets/games/icon_<id>.png` (brak = SVG).
 - Literki usunięte z klienta; w bazie zostaje wyłączony wiersz (wskazują na niego dawne rundy).
 - Wydajność: duże warstwy SVG tła są nieruchome w środku (animacja w nich przerysowuje cały ekran); w trakcie gry tło stoi (`world/calm.ts`); ruch spoczynkowy groszka w `pea/pea.css`, nie w Motion; cząsteczki kopiują `fx/glowSprite.ts`; bez `backdrop-filter` i bez `filter: blur` zmienianego co klatkę.
 - `BattleScreen` przerysowuje się przy zmianie fazy (`usePhase`), nie co 100 ms; element minigry jest stały przez całą rundę. Nie dodawaj tam `useServerNow`.
 
 ## Publikacja
+- Ikona aplikacji (grafika użytkownika): `client/public/` (`icon-*.png`, `favicon.png` w ciaśniejszym kadrze, `manifest.webmanifest`).
 - Repo: https://github.com/KubaGrochowski/grochu-games (publiczne), strona: https://kubagrochowski.github.io/grochu-games/. Push do `main` = automatyczna publikacja (`.github/workflows/pages.yml`).
 - Adres i klucz publiczny Supabase są w zmiennych repozytorium (Actions → Variables). `service_role` nigdy nie trafia do repo ani do zmiennych.
 - Logowanie: e-mail + hasło (DECYZJA użytkownika, bez Google). Wymaga wyłączonego „Confirm email” w Supabase → Auth → Email, bo wbudowana poczta nie wysyła maili do znajomych. „Nie pamiętam hasła” wysyła link, więc znajomym zadziała dopiero po podłączeniu własnego SMTP. Zmiana hasła: koło zębate → „Zmień hasło” (`auth/PasswordModal.tsx`).

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { GameId } from '@grochu/shared';
+import { formatScore, type GameId } from '@grochu/shared';
 import { MINI_GAMES } from '../games';
 import { Countdown } from '../games/Countdown';
 import { Panel } from '../ui/Panel';
@@ -24,6 +24,8 @@ const GOALS: Record<GameId, [number, number]> = {
   ile: [8, 5],
   stroop: [22, 12],
   klikacz: [70, 45],
+  balans: [25000, 12000],
+  rzut: [10, 5],
 };
 
 function newSeed() {
@@ -127,7 +129,7 @@ export function GameTest({ gameId }: { gameId: GameId }) {
               <div className="gt__result">
                 <Pea size={110} emote={reached(great) ? 'happy' : reached(fine) ? 'smug' : 'sad'} />
                 <div className="gt__score t-display num">
-                  {score} <small>{game.unit}</small>
+                  {formatScore(gameId, score)}
                 </div>
                 <div className="gt__verdict">{verdict}</div>
                 <div className="gt__actions">

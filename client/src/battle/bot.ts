@@ -27,6 +27,8 @@ const SCORES: Record<GameId, Record<BotLevel, [number, number]>> = {
   ile: { easy: [3, 4], medium: [5, 6], hard: [7, 8] },
   stroop: { easy: [8, 14], medium: [15, 21], hard: [22, 29] },
   klikacz: { easy: [34, 50], medium: [52, 66], hard: [68, 86] },
+  balans: { easy: [5500, 10500], medium: [11000, 18000], hard: [19000, 25900] },
+  rzut: { easy: [1, 4], medium: [5, 8], hard: [9, 13] },
 };
 
 /** Wynik bota wynika z seeda rundy: w trakcie gry nic nie trzeba pamiętać. */

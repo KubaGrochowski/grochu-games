@@ -23,6 +23,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run typecheck
+      - run: npm test
       - run: npm run build
         env:
           # publiczne z założenia (trafiają do przeglądarki); Settings → Secrets and variables → Actions → Variables

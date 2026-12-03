@@ -1,0 +1,88 @@
+.rzut__stage {
+  position: absolute;
+  inset: 0;
+  cursor: grab;
+  touch-action: none; /* przeciąganie to celowanie, nie przewijanie */
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+}
+.rzut__stage:active {
+  cursor: grabbing;
+}
+.rzut__canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+/* rysunek 100×120 skalowany w dół; obrót wokół środka ciała */
+.rzut__pea {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100px;
+  height: 120px;
+  transform-origin: 50px 64px;
+  will-change: transform;
+  pointer-events: none;
+}
+.rzut__pop {
+  position: absolute;
+  font-size: 46px;
+  white-space: nowrap;
+  pointer-events: none;
+  -webkit-text-stroke: 4px var(--outline);
+  paint-order: stroke fill;
+  animation: rzut-pop 1000ms ease-out both;
+}
+.rzut__pop--gold {
+  color: var(--firefly);
+  font-size: 60px;
+}
+.rzut__pop--one {
+  color: var(--pea-light);
+}
+.rzut__pop--miss {
+  color: var(--text-dim);
+  font-size: 30px;
+}
+@keyframes rzut-pop {
+  0% {
+    transform: translate(-50%, 0) scale(0.4);
+    opacity: 0;
+  }
+  25% {
+    transform: translate(-50%, -14px) scale(1.15);
+    opacity: 1;
+  }
+  70% {
+    transform: translate(-50%, -24px) scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-50%, -44px) scale(1);
+    opacity: 0;
+  }
+}
+.rzut__hint,
+.rzut__msg {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  margin: 0;
+  text-align: center;
+  pointer-events: none;
+}
+.rzut__hint {
+  bottom: 16px;
+  font-size: 19px;
+}
+.rzut__msg {
+  top: 18%;
+  font-size: 48px;
+}
+.rzut__msg small {
+  display: block;
+  margin-top: 8px;
+  font-size: 17px;
+}

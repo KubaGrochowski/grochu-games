@@ -785,7 +785,7 @@
   text-align: center;
 }
 
-/* karta w szafie: założona / niezdobyta / przymierzana */
+/* karta w szafie: założona / niezdobyta / stuknięta niezdobyta */
 .item-card.is-equipped {
   outline: 3px solid var(--ui-forest);
   outline-offset: 1px;
@@ -807,8 +807,17 @@
 .item-card__lock {
   background: var(--surface);
 }
-.item-card.is-locked .item-card__art {
-  filter: grayscale(0.8) brightness(0.6);
+/* tajemnica: jednolity szary kształt, bez żadnych szczegółów */
+.item-card.is-locked .item-card__art > :not(.orbit, .item-card__mystery) {
+  filter: brightness(0) invert(0.42);
+}
+.item-card__mystery {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 30px;
+  color: var(--ui-text-light);
 }
 .item-card.is-locked .item-card__name {
   color: var(--text-dim);
@@ -816,9 +825,6 @@
 .item-card.is-selected {
   outline: 3px dashed var(--ui-gray-3);
   outline-offset: 1px;
-}
-.item-card.is-selected .item-card__art {
-  filter: none;
 }
 
 /* awaria ekranu */

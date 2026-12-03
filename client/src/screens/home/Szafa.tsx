@@ -3,7 +3,7 @@ import { FREE_SLOTS, ITEMS, ITEMS_BY_ID, RARITY_LABELS, SLOT_LABELS, type Item, 
 import { ItemCard } from '../../ui/ItemCard';
 import { ItemLook } from '../../ui/ItemLook';
 import { Button } from '../../ui/Button';
-import { Pea, type PeaLook } from '../../pea/Pea';
+import { Pea } from '../../pea/Pea';
 import { equippedEmote } from '../../pea/emote';
 import { Stone } from './Stone';
 import { useAuth } from '../../auth/useAuth';
@@ -18,14 +18,15 @@ const ORDER = { common: 0, rare: 1, epic: 2, legendary: 3 };
 
 /**
  * Szafa (spec 1.3, 1.6): duży podgląd na kamyku, 6 slotów i przedmioty slotu.
- * Tap w posiadany = załóż / zdejmij (od razu zapis w bazie). Tap w niezdobyty = tylko przymiarka.
+ * Tap w posiadany = załóż / zdejmij (od razu zapis w bazie). Niezdobyty to tajemnica: sam kształt, bez nazwy i przymiarki.
  */
 export function Szafa({ active, show, goCrates }: { active: boolean; show: (t: string) => void; goCrates: () => void }) {
   const { look, equip } = useAuth();
   const [slot, setSlot] = useState<Slot>('skin');
   const [owned, setOwned] = useState<Set<string> | null>(null);
   const [err, setErr] = useState<string | null>(null);
-  const [tryOn, setTryOn] = useState<string | null>(null);
+  /** Stuknięty niezdobyty przedmiot. */
+  const [peek, setPeek] = useState<string | null>(null);
   const [replay, setReplay] = useState(0);
 
   const load = useCallback(async () => {
@@ -40,7 +41,7 @@ export function Szafa({ active, show, goCrates }: { active: boolean; show: (t: s
   // świeży ekwipunek przy każdym wejściu (np. po otwarciu skrzynki)
   useEffect(() => {
     if (active) void load();
-    else setTryOn(null);
+    else setPeek(null);
   }, [active, load]);
 
   const has = (i: Item) => FREE_SLOTS.includes(i.slot) || !!owned?.has(i.id);
@@ -52,17 +53,16 @@ export function Szafa({ active, show, goCrates }: { active: boolean; show: (t: s
     [slot, owned],
   );
 
-  const tried = tryOn ? ITEMS_BY_ID[tryOn] : undefined;
-  const preview: PeaLook = tried ? { ...look, [tried.slot]: tried.id } : look;
-  const shown = tried ?? (look[slot] ? ITEMS_BY_ID[look[slot]!] : undefined);
+  const secret = peek ? ITEMS_BY_ID[peek] : undefined;
+  const shown = secret ?? (look[slot] ? ITEMS_BY_ID[look[slot]!] : undefined);
 
   const tap = async (item: Item) => {
-    setReplay((r) => r + 1);
     if (!has(item)) {
-      setTryOn(tryOn === item.id ? null : item.id);
+      setPeek(peek === item.id ? null : item.id);
       return;
     }
-    setTryOn(null);
+    setReplay((r) => r + 1);
+    setPeek(null);
     const on = look[item.slot] === item.id;
     if (on && REQUIRED.includes(item.slot)) return;
     if (!on) sfx.play('ding');
@@ -78,16 +78,16 @@ export function Szafa({ active, show, goCrates }: { active: boolean; show: (t: s
     <div className="szafa">
       <div className="szafa__preview">
         <div className="szafa__pea">
-          <Pea size={126} look={preview} emote={equippedEmote(preview)} replayKey={replay} />
+          <Pea size={126} look={look} emote={equippedEmote(look)} replayKey={replay} />
           <Stone />
         </div>
         <div className="szafa__info" aria-live="polite">
           <span className="szafa__slot">{SLOT_LABELS[slot]}</span>
-          <span className="szafa__name t-display t-on-dark">{shown?.name ?? (slot === 'eyes' ? 'Czarne' : 'Nic')}</span>
+          <span className="szafa__name t-display t-on-dark">{secret ? '???' : shown?.name ?? (slot === 'eyes' ? 'Czarne' : 'Nic')}</span>
           {shown && <span className={`szafa__rarity szafa__rarity--${shown.rarity}`}>{FREE_SLOTS.includes(shown.slot) ? 'Darmowe' : RARITY_LABELS[shown.rarity]}</span>}
-          {tried && (
+          {secret && (
             <>
-              <span className="szafa__try">Przymiarka — jeszcze nie Twoje</span>
+              <span className="szafa__try">Zobaczysz, co to, gdy wypadnie ze skrzynki</span>
               <Button size="sm" onClick={goCrates}>
                 Do skrzynek
               </Button>
@@ -109,7 +109,7 @@ export function Szafa({ active, show, goCrates }: { active: boolean; show: (t: s
               onClick={() => {
                 if (s !== slot) sfx.play('tick');
                 setSlot(s);
-                setTryOn(null);
+                setPeek(null);
               }}
             >
               <span className="szafa__tab-art">{it ? <ItemLook item={it} size={28} /> : <span className="szafa__empty" />}</span>
@@ -138,7 +138,7 @@ export function Szafa({ active, show, goCrates }: { active: boolean; show: (t: s
                 art={<ItemLook item={i} size={60} />}
                 equipped={look[i.slot] === i.id}
                 locked={!has(i)}
-                selected={tryOn === i.id}
+                selected={peek === i.id}
                 onClick={() => void tap(i)}
               />
             ))}

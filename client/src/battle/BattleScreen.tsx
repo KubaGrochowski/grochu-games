@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { GAMES } from '@grochu/shared';
+import { GAMES, formatScore } from '@grochu/shared';
 import { MINI_GAMES } from '../games';
 import { Countdown } from '../games/Countdown';
 import { Panel } from '../ui/Panel';
@@ -61,7 +61,7 @@ function usePhase(b: BattleState | null): Phase | null {
 }
 
 const fmt = (score: number | null, gameId: BattleRound['gameId']) =>
-  score == null ? 'brak wyniku' : `${score} ${GAMES[gameId].unit}`.trim();
+  score == null ? 'brak wyniku' : formatScore(gameId, score);
 
 function Hud({ b, onLeave }: { b: BattleState; onLeave: () => void }) {
   const [confirm, setConfirm] = useState(false);

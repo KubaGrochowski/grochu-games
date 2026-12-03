@@ -2,7 +2,7 @@
  * Metadane minigier wspólne dla klienta i serwera.
  * Serwer używa `scoreRange`, żeby odrzucać nierealne wyniki (spec 1.10).
  */
-export type GameId = 'refleks' | 'celownik' | 'simon' | 'matma' | 'ile' | 'stroop' | 'klikacz';
+export type GameId = 'refleks' | 'celownik' | 'simon' | 'matma' | 'ile' | 'stroop' | 'klikacz' | 'balans' | 'rzut';
 
 export interface GameMeta {
   id: GameId;
@@ -103,7 +103,33 @@ export const GAMES: Record<GameId, GameMeta> = {
     scoreRange: [0, 200],
     unit: 'klik.',
   },
+  balans: {
+    id: 'balans',
+    name: 'Balans na Liściu',
+    instructions: 'Tapuj lewo/prawo i nie spadnij z liścia!',
+    icon: 'leaf',
+    durationMs: 25_000,
+    scoreDirection: 'higher',
+    scoreRange: [0, 26_000],
+    unit: 's',
+  },
+  rzut: {
+    id: 'rzut',
+    name: 'Rzut do Strąka',
+    instructions: 'Przeciągnij, wyceluj i puść — trafiaj do strąka!',
+    icon: 'sling',
+    durationMs: 30_000,
+    scoreDirection: 'higher',
+    scoreRange: [0, 15],
+    unit: 'pkt',
+  },
 };
+
+/** Wynik do pokazania graczowi. Balans: czas na liściu, a kto dotrwał — „25 s” i premia za stanie na środku. */
+export function formatScore(id: GameId, score: number): string {
+  if (id !== 'balans') return `${score} ${GAMES[id].unit}`.trim();
+  return score >= 25_000 ? `25 s +${score - 25_000}` : `${(score / 1000).toFixed(2).replace('.', ',')} s`;
+}
 
 /** Średnia z prób Refleksu, zaokrąglona i przycięta do realnego zakresu. */
 export function refleksScore(attemptsMs: number[]): number {

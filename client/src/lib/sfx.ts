@@ -14,6 +14,8 @@ export type SfxName =
   | 'reveal'
   | 'boing'
   | 'challenge'
+  | 'creak'
+  | 'whistle'
   | 'win'
   | 'lose';
 
@@ -155,6 +157,13 @@ export const sfx = {
         tone(392, 0.16, 'triangle', 0.12, undefined, 0.2);
         tone(587, 0.6, 'triangle', 0.14, undefined, 0.38);
         tone(294, 0.6, 'sine', 0.08, undefined, 0.38);
+        break;
+      case 'creak': // skrzypi liść, napina się proca
+        tone(190, 0.16, 'triangle', 0.07, 250);
+        tone(310, 0.12, 'triangle', 0.035, 240, 0.1);
+        break;
+      case 'whistle': // komiczne „fiuu” w dół
+        tone(1250, 0.75, 'sine', 0.08, 240);
         break;
       case 'win': // mała fanfara
         [523, 659, 784, 1047].forEach((f, i) => tone(f, i === 3 ? 0.9 : 0.22, 'triangle', 0.1, undefined, i * 0.13));
