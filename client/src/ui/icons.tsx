@@ -71,6 +71,24 @@ export function PlusIcon(p: P) {
   );
 }
 
+export function LockIcon(p: P) {
+  return (
+    <Svg {...p}>
+      <path d="M8 11V8a4 4 0 0 1 8 0v3" stroke="currentColor" strokeWidth={2.8} strokeLinecap="round" />
+      <rect x="5" y="10.5" width="14" height="10" rx="2.6" fill="currentColor" />
+    </Svg>
+  );
+}
+
+export function ClockIcon(p: P) {
+  return (
+    <Svg {...p}>
+      <circle cx="12" cy="12" r="8.6" stroke="currentColor" strokeWidth={2.6} />
+      <path d="M12 7.4V12l3 2" stroke="currentColor" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" />
+    </Svg>
+  );
+}
+
 export function CheckIcon(p: P) {
   return (
     <Svg {...p}>

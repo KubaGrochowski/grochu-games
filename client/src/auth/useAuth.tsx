@@ -67,6 +67,13 @@ export function authErrorMessage(e: unknown): string {
   if (msg.includes('not_enough_swietliki')) return 'Masz za mało Świetlików na tę skrzynkę.';
   if (msg.includes('crates_too_fast')) return 'Za szybko! Odczekaj chwilę przed następną skrzynką.';
   if (msg.includes('crate_not_found')) return 'Nie ma takiej skrzynki.';
+  if (msg.includes('no_crates')) return 'Nie masz już takiej skrzynki.';
+  if (msg.includes('gift_claimed')) return 'Ten prezent masz już odebrany.';
+  if (msg.includes('gift_not_today')) return 'Ten prezent nie jest na dziś.';
+  if (msg.includes('gift_missing')) return 'Dziś nie ma prezentu.';
+  if (msg.includes('gift_past')) return 'Ten dzień już minął.';
+  if (msg.includes('bad_gift')) return 'Zła ilość albo rodzaj prezentu.';
+  if (msg.includes('not_admin')) return 'To konto nie może ustawiać prezentów.';
   if (msg.includes('item_not_owned')) return 'Nie masz jeszcze tego przedmiotu.';
   if (msg.includes('bad_slot') || msg.includes('slot_required')) return 'Tego nie da się tu założyć.';
   if (msg.includes('too_many_connections')) return 'Masz już maksymalną liczbę znajomych (200).';

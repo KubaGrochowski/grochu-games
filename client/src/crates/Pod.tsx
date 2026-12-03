@@ -4,6 +4,7 @@ import type { CrateId } from '@grochu/shared';
 
 const SKIN: Record<CrateId, { light: string; mid: string; dark: string; rim: string }> = {
   strączek: { light: '#c7e39a', mid: '#8fbf5a', dark: '#4f7a34', rim: '#e8f5c8' },
+  złoty_strąk: { light: '#ffe9a3', mid: '#e5b53c', dark: '#94661a', rim: '#fff8dc' },
 };
 
 interface Props {

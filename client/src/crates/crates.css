@@ -1,39 +1,53 @@
-/* ════ Strona Skrzynki ════ */
-.crates {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  max-width: 480px;
-  margin: 0 auto;
-  padding: 10px 14px 22px;
-}
+/* ════ Panel skrzynki w Sklepie ════ */
 .crate {
-  padding: 14px 16px 12px;
+  --c: var(--pea);
+  padding: 12px 14px;
   border: 2.5px solid var(--pea-shadow);
   border-radius: 20px;
-  background: radial-gradient(90% 90% at 25% 35%, color-mix(in srgb, var(--pea) 26%, transparent), transparent 70%), linear-gradient(var(--surface), var(--bg-deep));
+  background: radial-gradient(80% 60% at 50% 34%, color-mix(in srgb, var(--c) 28%, transparent), transparent 70%), linear-gradient(var(--surface), var(--bg-deep));
   box-shadow: 0 5px 0 var(--outline);
+  text-align: center;
 }
-.crate__main {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-.crate__main .pod {
-  flex: none;
-}
-.crate__buy {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  flex: 1;
+.crate--gold {
+  --c: var(--firefly);
+  border-color: #94661a;
 }
 .crate__name {
   margin: 0;
+  font-size: 24px;
+  line-height: 1.1;
+  text-transform: uppercase;
+}
+.crate__art {
+  display: grid;
+  place-items: center;
+  margin: 6px 0 2px;
+  animation: crate-sway 4.2s var(--ease-soft) infinite;
+}
+@keyframes crate-sway {
+  0%, 100% { transform: rotate(-3deg); }
+  50% { transform: rotate(3deg) translateY(-4px); }
+}
+.crate__count {
+  width: max-content;
+  margin: 0 auto 8px;
   font-size: 22px;
-  text-align: center;
+  line-height: 1.2;
+  color: var(--glow);
+}
+.crate__btns {
+  display: grid;
+  grid-template-columns: 1fr 1.25fr;
+  gap: 8px;
+}
+.crate__btns .btn {
+  padding-inline: 8px;
+}
+.crate__price {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
 }
 .crate__bar {
   display: flex;

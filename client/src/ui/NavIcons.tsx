@@ -31,23 +31,26 @@ function MiniPea({ x, y, r, fill, shade, children }: { x: number; y: number; r: 
   );
 }
 
-/** Skrzynki: pęknięty strączek z trzema groszkami. */
-export function CratesNavIcon(p: P) {
+const SHOP_PNG = Object.values(import.meta.glob<string>('../assets/ui/tab_shop.png', { eager: true, query: '?url', import: 'default' }))[0];
+
+/** Sklep: stragan z pasiastym daszkiem i groszkiem za ladą. Plik `assets/ui/tab_shop.png` ma pierwszeństwo. */
+export function ShopNavIcon(p: P) {
+  if (SHOP_PNG) return <img src={SHOP_PNG} width={p.size ?? 34} height={p.size ?? 34} alt="" draggable={false} />;
+  const roof = 'M8 4h32l5.5 13a5.4 5.4 0 0 1-10.7 1 5.4 5.4 0 0 1-10.8 0 5.4 5.4 0 0 1-10.8 0 5.4 5.4 0 0 1-10.7-1Z';
   return (
     <Svg {...p}>
-      <g transform="rotate(-24 24 24)">
-        <path d="M44 22c2.6-1.4 3.6-3.6 3-6.4" stroke={INK} strokeWidth={5.6} />
-        <path d="M44 22c2.6-1.4 3.6-3.6 3-6.4" stroke="var(--pea-shadow)" strokeWidth={2.4} />
-        {/* tylna łupina */}
-        <path d="M1.5 23C10 10 35 8 45.5 22 37 30 11 31 1.5 23Z" fill="var(--pea-shadow)" stroke={INK} strokeWidth={2.6} />
-        <circle cx="13.5" cy="21.5" r="5.2" fill="var(--pea-light)" stroke={INK} strokeWidth={2.2} />
-        <circle cx="34.5" cy="21" r="5.2" fill="var(--pea-light)" stroke={INK} strokeWidth={2.2} />
-        <circle cx="24" cy="20" r="6.8" fill="var(--pea-light)" stroke={INK} strokeWidth={2.2} />
-        <path d="M20.6 18.6a4 4 0 0 1 2.4-2.4" stroke="#fff" strokeWidth={1.8} />
-        {/* przednia łupina */}
-        <path d="M1.5 23C12 28 35 27.5 45.5 22 42 39 12 42 1.5 23Z" fill="var(--pea)" stroke={INK} strokeWidth={2.6} />
-        <path d="M9 29.6c8 4 20 3.8 28-1" stroke="var(--pea-light)" strokeWidth={2.4} />
-      </g>
+      <path d="M7 18h34v25H7Z" fill="#3b2a1b" stroke={INK} strokeWidth={2.6} />
+      <path d="M10 18v16M38 18v16" stroke={WOOD} strokeWidth={3.2} />
+      <MiniPea x={24} y={27} r={6.6} fill="var(--pea)" shade="var(--pea-shadow)">
+        <ellipse cx="-2" cy="-0.4" rx="1.1" ry="1.9" fill={INK} />
+        <ellipse cx="2.6" cy="-0.4" rx="1.1" ry="1.9" fill={INK} />
+      </MiniPea>
+      <path d="M4 32h40v12.5H4Z" fill={WOOD} stroke={INK} strokeWidth={2.6} />
+      <path d="M7.5 35.6h33" stroke={WOOD_LIGHT} strokeWidth={2.2} />
+      <path d="M7.5 40.6h33" stroke={WOOD_DARK} strokeWidth={1.8} />
+      <path d={roof} fill="#f5f0de" />
+      <path d="M16 4h8v14a5.4 5.4 0 0 1-10.8 0ZM32 4h8l5.5 13a5.4 5.4 0 0 1-10.7 1Z" fill="var(--pea)" />
+      <path d={roof} stroke={INK} strokeWidth={2.6} />
     </Svg>
   );
 }

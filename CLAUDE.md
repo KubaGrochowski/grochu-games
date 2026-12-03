@@ -14,7 +14,7 @@ Webowa gra multiplayer (2–5 osób): pojedynki znajomych w losowe minigry, 5 ru
 - `npm run dev:server` — serwer na http://localhost:3001 (`/health`)
 - `npm run typecheck` — wszystkie paczki
 - `npm run build` — build klienta
-- `npm test` — testy determinizmu minigier z fizyką (`shared/test/`; też w publikacji)
+- `npm test` — minigry i daty (`shared/test/`) oraz baza: wszystkie migracje w PGlite (`supabase/test/`); też w publikacji
 
 ## Zasady
 - Cały tekst UI po polsku. Mobile-first. 60 fps w minigrach.
@@ -33,7 +33,7 @@ Webowa gra multiplayer (2–5 osób): pojedynki znajomych w losowe minigry, 5 ru
   - Ten projekt Supabase NIE nadaje automatycznie GRANT-ów nowym tabelom — każda nowa tabela w migracji potrzebuje jawnego `grant select ... to authenticated` (patrz `0002_grants.sql`), inaczej „permission denied”.
 - [x] 5. Połączenia — DECYZJA: przez funkcje w bazie (RPC, `0003_connections.sql`) + Supabase Realtime, nie przez serwer gry (działa na GitHub Pages bez serwera). Klient: `client/src/social/`, ekran `#/znajomi`, link `#/dodaj/<kod>` (kod przeżywa logowanie przez localStorage). Obecność (etap 6) i bitwy (etap 7) też poszły bez serwera gry.
   - Wbudowany SMTP Supabase ma bardzo niski limit maili/h. Do testów na wielu kontach: konta z hasłem (zwykły formularz logowania).
-- [x] 6. Ekran główny (Polana Pojedynków) — `client/src/screens/home/` (powłoka `Home.tsx` z 5 stronami przewijanymi palcem, `Polana.tsx`, `BattlePicker.tsx`, `Mascot.tsx`, `PlayerCard.tsx`, `Ranking.tsx`). Routing: `#/`, `#/skrzynki`, `#/szafa`, `#/znajomi`, `#/ranking`; katalog pod `#/katalog`.
+- [x] 6. Ekran główny (Polana Pojedynków) — `client/src/screens/home/` (powłoka `Home.tsx` z 5 stronami przewijanymi palcem, `Polana.tsx`, `BattlePicker.tsx`, `Mascot.tsx`, `PlayerCard.tsx`, `Ranking.tsx`). Routing: `#/`, `#/sklep`, `#/szafa`, `#/znajomi`, `#/ranking`; katalog pod `#/katalog`.
   - Obecność online: Supabase Realtime Presence, kanał `grochu:presence` (`client/src/social/usePresence.tsx`), status „w grze” na trasach `#/gra/…`.
   - Tryb demo bez logowania: `http://localhost:5173/?demo` (tylko dev, `client/src/lib/demo.ts`, wycinany z buildu).
   - Modale renderuj przez portal do `body` — przesuwany pasek stron (transform) psuje `position: fixed`.
@@ -52,7 +52,7 @@ Webowa gra multiplayer (2–5 osób): pojedynki znajomych w losowe minigry, 5 ru
   - Mina z Szafy: `pea/emote.ts` (`equippedEmote`) — intro, podium, karta gracza. Ręczne odpalanie miny w wynikach rundy (spec 1.6) jeszcze NIE zrobione.
   - Przesunięcie strony palcem nie klika elementu pod spodem (`dragged` w `Home.tsx`).
 - [x] 12. Skrzynki — wszystko w bazie: `open_crate(p_crate, p_open)` w `supabase/migrations/0008_crates.sql` (cennik w tabeli `crates`, losowanie `_crypto_int` na bitach `gen_random_uuid()`, duplikaty, pity, limit 30/min). `p_open` = klucz klienta: ponowienie zwraca ten sam wynik bez drugiej opłaty. Te same liczby do UI: `shared/src/crates.ts` (zmiana → w obu miejscach).
-  - Klient: `client/src/crates/` (`Pod.tsx`, `CrateOpening.tsx`), strona `screens/home/Skrzynki.tsx`. Zwrot za duplikat doliczany do licznika dopiero w animacji (`settle`, zawsze przed kolejnym zakupem).
+  - Klient: `client/src/crates/` (`Pod.tsx`, `CrateOpening.tsx`), strona Sklep (sekcja „Sklep” niżej). Zwrot za duplikat doliczany do licznika dopiero w animacji (`settle`, zawsze przed kolejnym zakupem).
   - Pity daje „co najmniej epicki” (legendarny dalej możliwy); licznik wspólny dla obu skrzynek.
   - Demo: `?demo&los=legendary` (`common`/`rare`/`epic`) wymusza rzadkość.
 - [x] 13. Dodatki — szczegółowe rysunki SVG w `client/src/ui/ItemArt.tsx` (animacje spoczynkowe w `itemart.css`, tylko gdy `live`). Grafik AI NIE wygenerowano (konto Kling: 0 kredytów) — podmiana = wrzucić `client/src/assets/items/<id>.png` (zasady w README obok), bez zmian w kodzie. Dopasowanie do groszka: `LAYER_FIT` w `pea/anchors.ts`.
@@ -68,7 +68,7 @@ Webowa gra multiplayer (2–5 osób): pojedynki znajomych w losowe minigry, 5 ru
 ## Poprawki po etapie 14 (decyzje użytkownika — ważniejsze niż spec)
 Baza: `supabase/migrations/0010_tweaks.sql` (ponowne uruchomienie 0005/0007/0008 cofa część → uruchom też 0010). Świeża baza: wszystkie migracje po kolei, a `seed_items.sql` NA KOŃCU (slot `eyes` powstaje dopiero w 0010).
 - Świetliki: 50 za wygraną pełną bitwę (remis = każdy zwycięzca 50), poza tym 0. Bez punktów, bonusu dnia i rewanżu. Limit 600/dzień i połowa od 11. bitwy w tym samym składzie zostały.
-- Jedna skrzynka: Strączek, 150 (kolejne dojdą później). Gwarancja epickiego po 20 dalej działa w bazie, ale UI o niej nie mówi.
+- Skrzynki: Strączek 150 i Złoty Strąk 450 (wrócił w 0015; ta sama pula przedmiotów, lepsze szanse). Gwarancja epickiego po 20 dalej działa w bazie, ale UI o niej nie mówi.
 - Po otwarciu: rysunek, rzadkość, nazwa i JEDEN przycisk: „Odbierz” albo „Sprzedaj za X Świetlików” (nad duplikatem napis DUPLIKAT). Zwrot za duplikat baza dolicza już przy otwarciu.
 - Szafa: skin, oczy, mina, głowa, twarz, plecy. Nie ma ręki ani szyi (groszek nie ma rąk) — Rolgrosz i Łańcuch wycofane; ich wpisy w bazie zostały.
 - Oczy (`eyes_*`, `FREE_SLOTS`): darmowe, bez losowania; brak = czarne.
@@ -77,6 +77,14 @@ Baza: `supabase/migrations/0010_tweaks.sql` (ponowne uruchomienie 0005/0007/0008
 - Ikony zakładek: własne, kolorowe SVG w `client/src/ui/NavIcons.tsx` (siatka 48×48); jednokolorowe ikony przycisków zostają w `ui/icons.tsx`.
 
 - Gra z botem (Łatwy / Średni / Trudny, w okienku po BATTLE): `client/src/battle/bot.ts`, w całości u gracza (`BattleState.bot`), NIC nie idzie do bazy — dlatego nie ma jej w rankingu, historii ani bilansu i nie daje Świetlików. Siła botów: tabela `SCORES`; nowa minigra musi tam dostać zakresy.
+
+### Sklep (specyfikacja i różnice: [docs/sklep.md](docs/sklep.md); baza: `0015_shop.sql`, ponowne 0008/0010 cofa → potem 0015)
+- Zakładka Skrzynki = Sklep (`#/sklep`). Kupno (`crate_buy`) dodaje skrzynkę do `user_crates`, `open_crate` ją zużywa i nie pobiera Świetlików.
+- Prezent dnia: `gift_claim(p_date)`, tylko dziś według bazy i czasu polskiego, raz. Zegar bazy w `_shop_now()` — testy go podmieniają.
+- Nowy typ nagrody: `_grant_rewards` i `_valid_rewards` w bazie, `RewardType` w `shared/src/shop.ts`, ikona w `RewardIcon`. Dzienna oferta: nowy `type` w `offers` z `shop_get` i w `ShopView`.
+- Stan: `client/src/shop/useShop.ts` (w `Home.tsx`, bo potrzebuje go też kropka na zakładce). Daty i odliczanie tylko z `shared/src/shop.ts`. `FakeShop` odwzorowuje SQL dla demo i katalogu.
+- Admin: tabela `admins` (wpis tylko w SQL Editor), strona `#/admin/prezenty`, pozycja „Ustaw prezenty” w ustawieniach.
+- Poziomy pasek wewnątrz stron ogródka musi zatrzymać natywne `pointerdown`, inaczej Motion przesuwa całą stronę (`GiftCalendar`).
 
 ### Minigry i płynność (baza: `supabase/migrations/0011_games.sql`; ponowne 0004 cofa → potem 0006 i 0011)
 - Zasady i punktacja (`0014_rules.sql`; ponowne 0004/0006/0011/0013 cofa → uruchom też 0014). Liczby w dwóch miejscach: `shared/src/games.ts` i baza.

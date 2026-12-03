@@ -18,6 +18,7 @@ import { INVITE_RE, rememberPendingInvite, takePendingInvite } from './social/pe
 
 // narzędzia do podglądu — osobne pliki, gracze ich nie pobierają
 const Catalog = lazy(() => import('./screens/Catalog').then((m) => ({ default: m.Catalog })));
+const AdminGifts = lazy(() => import('./screens/AdminGifts').then((m) => ({ default: m.AdminGifts })));
 const GameTest = lazy(() => import('./screens/GameTest').then((m) => ({ default: m.GameTest })));
 
 function useHash() {
@@ -34,6 +35,7 @@ function Routes({ hash }: { hash: string }) {
   const invite = hash.match(INVITE_RE)?.[1];
   if (invite) return <InviteAccept key={invite} code={invite.toLowerCase()} />;
   if (hash.startsWith('#/katalog')) return <Catalog />;
+  if (hash.startsWith('#/admin/prezenty')) return <AdminGifts />;
   const game = hash.match(GAME_RE)?.[1] as GameId | undefined;
   if (game) return <GameTest key={game} gameId={game} />;
   return <Home page={pageFromHash(hash)} />;
@@ -126,10 +128,11 @@ function Boot({ hash }: { hash: string }) {
 
 /**
  * Routing po hashu:
- * - `#/`, `#/skrzynki`, `#/szafa`, `#/znajomi`, `#/ranking` — ekran główny (strony przewijane palcem)
+ * - `#/`, `#/sklep`, `#/szafa`, `#/znajomi`, `#/ranking` — ekran główny (strony przewijane palcem)
  * - `#/dodaj/<kod>` — wejście z linku-zaproszenia
  * - `#/gra/<id>` — offline'owy tester minigry
  * - `#/katalog` — katalog komponentów
+ * - `#/admin/prezenty` — kalendarz prezentów (dostęp sprawdza baza)
  * Wszystko za bramką logowania (konto + profil z nickiem i tagiem).
  */
 export function App() {

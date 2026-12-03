@@ -1,8 +1,9 @@
 import type { CrateId, Rarity } from './items';
+import type { CrateCounts } from './shop';
 
 /**
  * Skrzynki (spec 1.7) — do pokazania w UI. O wyniku decyduje baza: te same liczby
- * są w tabeli `crates` (0008_crates.sql, 0010_tweaks.sql) (zmieniasz tu → zmień i tam).
+ * są w tabeli `crates` (0008_crates.sql, 0015_shop.sql) (zmieniasz tu → zmień i tam).
  */
 export interface Crate {
   id: CrateId;
@@ -16,6 +17,7 @@ export const RARITIES: Rarity[] = ['common', 'rare', 'epic', 'legendary'];
 
 export const CRATES: Record<CrateId, Crate> = {
   strączek: { id: 'strączek', name: 'Strączek', price: 150, chances: { common: 65, rare: 27, epic: 7, legendary: 1 } },
+  złoty_strąk: { id: 'złoty_strąk', name: 'Złoty Strąk', price: 450, chances: { common: 30, rare: 45, epic: 20, legendary: 5 } },
 };
 
 /** Ile Świetlików wraca za duplikat. */
@@ -37,4 +39,6 @@ export interface CrateResult {
   pity: boolean;
   balance: number;
   pityCounter: number;
+  /** Zapas skrzynek po otwarciu. */
+  crates: CrateCounts;
 }

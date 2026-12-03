@@ -1,7 +1,7 @@
 export type Slot = 'skin' | 'eyes' | 'emote' | 'head' | 'face' | 'back';
 export type Rarity = 'common' | 'rare' | 'epic' | 'legendary';
-/** Na razie jedna skrzynka; kolejne dopisuj tu, w crates.ts i w tabeli `crates`. */
-export type CrateId = 'strączek';
+/** Kolejne skrzynki dopisuj tu, w crates.ts i w tabeli `crates`. */
+export type CrateId = 'strączek' | 'złoty_strąk';
 
 export interface Item {
   id: string;
@@ -30,7 +30,8 @@ export const RARITY_LABELS: Record<Rarity, string> = {
   legendary: 'Legendarny',
 };
 
-const POD: CrateId[] = ['strączek'];
+/** Obie skrzynki mają te same przedmioty — różnią się szansami. */
+const POD: CrateId[] = ['strączek', 'złoty_strąk'];
 
 /** Skiny ciała groszka (spec 1.6, 2.2). Wygląd: client/src/pea/skins.ts */
 export const SKINS: Item[] = [

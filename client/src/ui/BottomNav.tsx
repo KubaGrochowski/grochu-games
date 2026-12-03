@@ -1,12 +1,12 @@
 import type { ReactNode } from 'react';
 import { Badge } from './Badge';
-import { BattleNavIcon, CratesNavIcon, FriendsNavIcon, RankingNavIcon, WardrobeNavIcon } from './NavIcons';
+import { BattleNavIcon, ShopNavIcon, FriendsNavIcon, RankingNavIcon, WardrobeNavIcon } from './NavIcons';
 import { sfx } from '../lib/sfx';
 
-export type NavId = 'skrzynki' | 'szafa' | 'bitwa' | 'znajomi' | 'ranking';
+export type NavId = 'sklep' | 'szafa' | 'bitwa' | 'znajomi' | 'ranking';
 
 const NAV: { id: NavId; label: string; icon: (size: number) => ReactNode }[] = [
-  { id: 'skrzynki', label: 'Skrzynki', icon: (s) => <CratesNavIcon size={s} /> },
+  { id: 'sklep', label: 'Sklep', icon: (s) => <ShopNavIcon size={s} /> },
   { id: 'szafa', label: 'Szafa', icon: (s) => <WardrobeNavIcon size={s} /> },
   { id: 'bitwa', label: 'Bitwa', icon: (s) => <BattleNavIcon size={s} /> },
   { id: 'znajomi', label: 'Znajomi', icon: (s) => <FriendsNavIcon size={s} /> },

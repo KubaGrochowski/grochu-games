@@ -2,7 +2,7 @@
  * Co wczytać, zanim pokażemy ogródek: grafiki i dźwięki z `assets/` (dojdą same po wrzuceniu pliku) oraz fonty.
  * Brakujący albo powolny plik nigdy nie zatrzymuje gry — liczy się jako wczytany, a w grze działa zastępczy rysunek.
  */
-const images = import.meta.glob<string>(['./assets/items/*.png', './assets/games/*.png'], { eager: true, query: '?url', import: 'default' });
+const images = import.meta.glob<string>(['./assets/items/*.png', './assets/games/*.png', './assets/ui/*.png', './assets/battle/*.png'], { eager: true, query: '?url', import: 'default' });
 const sounds = import.meta.glob<string>('./assets/sfx/*.{mp3,ogg,wav,m4a}', { eager: true, query: '?url', import: 'default' });
 const FONTS = ['800 20px "Baloo 2"', '700 16px "Nunito"', '800 16px "Nunito"', '900 16px "Nunito"'];
 

@@ -3,6 +3,7 @@
  * z botami-znajomymi, którzy przyjmują wyzwania i wysyłają wyniki. Do oglądania bitwy bez
  * drugiego konta. Logika celowo odwzorowuje funkcje w bazie (te same czasy i punktacja).
  */
+import { FakeShop } from '../shop/fakeShop';
 import { CRATES, DUPLICATE_REFUND, GAMES, ITEMS, PITY_LIMIT, RACE, WIN_REWARD, type CrateId, type GameId, type Rarity } from '@grochu/shared';
 import { DEMO_FRIENDS, DEMO_ME, demoForcedRarity, demoInventory, demoLook, demoWallet } from '../lib/demo';
 import { MINI_GAMES } from '../games';
@@ -178,6 +179,8 @@ function player(id: string, status: BattlePlayer['status']): BattlePlayer {
 }
 
 /** Odpowiednik supabase.rpc dla funkcji bitwy. */
+const demoShop = new FakeShop(() => Date.now(), demoWallet);
+
 export async function demoCall(fn: string, args: Record<string, unknown> = {}): Promise<unknown> {
   await new Promise((r) => setTimeout(r, 60));
   switch (fn) {
@@ -292,10 +295,16 @@ export async function demoCall(fn: string, args: Record<string, unknown> = {}): 
       emit();
       return JSON.parse(JSON.stringify(old));
     }
+    case 'shop_get':
+    case 'gift_claim':
+    case 'crate_buy':
+    case 'admin_gifts':
+    case 'admin_set_gift':
+      return demoShop.call(fn, args);
     case 'open_crate': {
-      // odwzorowanie open_crate z 0008_crates.sql (Math.random wystarcza do oglądania)
+      // odwzorowanie open_crate z 0015_shop.sql (Math.random wystarcza do oglądania)
       const c = CRATES[args.p_crate as CrateId];
-      if (demoWallet.swietliki < c.price) throw err('not_enough_swietliki');
+      const crates = demoShop.takeCrate(c.id);
       const roll = Math.random() * 100;
       const { legendary, epic, rare } = c.chances;
       let rarity: Rarity = roll < legendary ? 'legendary' : roll < legendary + epic ? 'epic' : roll < legendary + epic + rare ? 'rare' : 'common';
@@ -307,9 +316,9 @@ export async function demoCall(fn: string, args: Record<string, unknown> = {}): 
       const duplicate = demoInventory.includes(item.id);
       if (!duplicate) demoInventory.push(item.id);
       const refund = duplicate ? DUPLICATE_REFUND[rarity] : 0;
-      demoWallet.swietliki += refund - c.price;
+      demoWallet.swietliki += refund;
       demoWallet.pity = rarity === 'epic' || rarity === 'legendary' ? 0 : demoWallet.pity + 1;
-      return { crate: c.id, itemId: item.id, duplicate, refund, pity, balance: demoWallet.swietliki, pityCounter: demoWallet.pity };
+      return { crate: c.id, itemId: item.id, duplicate, refund, pity, balance: demoWallet.swietliki, pityCounter: demoWallet.pity, crates };
     }
     case 'set_equipped': {
       const slot = args.p_slot as string;

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, animate, motion, useMotionValue } from 'motion/react';
 import { BottomNav, type NavId } from '../../ui/BottomNav';
@@ -13,23 +13,26 @@ import { useConnections } from '../../social/useConnections';
 import { useReducedMotion } from '../../lib/motion';
 import { sfx } from '../../lib/sfx';
 import { DEMO } from '../../lib/demo';
+import { rpc } from '../../lib/rpc';
+import { serverNow } from '../../battle/clock';
+import { giftWaiting, useShop } from '../../shop/useShop';
 import { demoIncomingChallenge } from '../../battle/demoEngine';
 import { Friends } from '../Friends';
 import { Polana } from './Polana';
 import { Ranking } from './Ranking';
-import { Skrzynki } from './Skrzynki';
+import { Sklep } from './Sklep';
 import { Szafa } from './Szafa';
 import './home.css';
 
-export const PAGES: NavId[] = ['skrzynki', 'szafa', 'bitwa', 'znajomi', 'ranking'];
+export const PAGES: NavId[] = ['sklep', 'szafa', 'bitwa', 'znajomi', 'ranking'];
 
-/** Strona z hasha: #/skrzynki, #/szafa, #/znajomi, #/ranking; reszta → bitwa. */
+/** Strona z hasha: #/sklep (dawniej #/skrzynki), #/szafa, #/znajomi, #/ranking; reszta → bitwa. */
 export function pageFromHash(hash: string): NavId {
-  const p = hash.match(/^#\/([a-z]+)/)?.[1] as NavId | undefined;
+  const p = hash.match(/^#\/([a-z]+)/)?.[1].replace('skrzynki', 'sklep') as NavId | undefined;
   return p && PAGES.includes(p) ? p : 'bitwa';
 }
 
-function TopBar({ onSwietliki }: { onSwietliki: () => void }) {
+function TopBar({ onSwietliki, admin }: { onSwietliki: () => void; admin: boolean }) {
   const auth = useAuth();
   const [open, setOpen] = useState(false);
   const [confirmOut, setConfirmOut] = useState(false);
@@ -107,6 +110,11 @@ function TopBar({ onSwietliki }: { onSwietliki: () => void }) {
                   Demo: wyzwanie od Oli
                 </Button>
               )}
+              {admin && (
+                <Button variant="light" size="sm" block role="menuitem" onClick={() => (location.hash = '#/admin/prezenty')}>
+                  Ustaw prezenty
+                </Button>
+              )}
               {import.meta.env.DEV && (
                 <Button variant="light" size="sm" block role="menuitem" onClick={() => (location.hash = '#/katalog')}>
                   Katalog komponentów
@@ -146,6 +154,11 @@ function TopBar({ onSwietliki }: { onSwietliki: () => void }) {
 export function Home({ page }: { page: NavId }) {
   const { incoming } = useConnections();
   const [toast, show] = useToast();
+  const { patchProfile } = useAuth();
+  const patch = useRef(patchProfile);
+  patch.current = patchProfile;
+  const setBalance = useCallback((swietliki: number) => patch.current({ swietliki }), []);
+  const shop = useShop(rpc, serverNow, setBalance);
   const reduced = useReducedMotion();
   const viewport = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
@@ -183,7 +196,7 @@ export function Home({ page }: { page: NavId }) {
 
   return (
     <div className="home">
-      <TopBar onSwietliki={() => go('skrzynki')} />
+      <TopBar onSwietliki={() => go('sklep')} admin={!!shop.shop?.admin} />
 
       <div
         className="home__viewport"
@@ -231,8 +244,8 @@ export function Home({ page }: { page: NavId }) {
             <section key={p} className="home__page" aria-hidden={p !== page} {...((p !== page ? { inert: '' } : {}) as object)}>
               {p === 'bitwa' && <Polana active={page === 'bitwa'} show={show} goTo={go} />}
               {p === 'znajomi' && <Friends embedded />}
-              {p === 'skrzynki' && <Skrzynki show={show} />}
-              {p === 'szafa' && <Szafa active={page === 'szafa'} show={show} goCrates={() => go('skrzynki')} />}
+              {p === 'sklep' && <Sklep state={shop} active={page === 'sklep'} show={show} />}
+              {p === 'szafa' && <Szafa active={page === 'szafa'} show={show} goShop={() => go('sklep')} />}
               {p === 'ranking' && <Ranking />}
             </section>
           ))}
@@ -240,7 +253,7 @@ export function Home({ page }: { page: NavId }) {
       </div>
 
       <div className="home__nav">
-        <BottomNav value={page} onChange={go} badges={{ znajomi: incoming.length }} />
+        <BottomNav value={page} onChange={go} badges={{ znajomi: incoming.length, sklep: giftWaiting(shop.shop) ? 1 : 0 }} />
       </div>
       {toast}
     </div>

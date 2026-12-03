@@ -16,6 +16,7 @@ import { Pea } from '../pea/Pea';
 import { PeaShowcase } from './PeaShowcase';
 import { FireflyIcon, GearIcon, LinkIcon, SearchIcon, SoundIcon, SwordsIcon } from '../ui/icons';
 import { sfx } from '../lib/sfx';
+import { ShopDemo } from '../shop/ShopDemo';
 import { LoadingDemo } from './loading/LoadingDemo';
 import { useAuth } from '../auth/useAuth';
 import { useConnections } from '../social/useConnections';
@@ -133,7 +134,7 @@ export function Catalog() {
           icon={<FireflyIcon size={26} />}
           value={auth.profile?.swietliki ?? 0}
           label="Świetliki"
-          onPlus={() => showToast('Tu otworzą się Skrzynki')}
+          onPlus={() => showToast('Tu otworzy się Sklep')}
         />
         <Button
           variant="light"
@@ -329,6 +330,10 @@ export function Catalog() {
           </Panel>
         </Section>
 
+        <Section title="Sklep — dowolna data i godzina">
+          <ShopDemo show={showToast} />
+        </Section>
+
         <Section title="Ekran ładowania">
           <LoadingDemo />
         </Section>
@@ -351,7 +356,7 @@ export function Catalog() {
             if (id === 'znajomi') location.hash = '#/znajomi';
             else setNav(id);
           }}
-          badges={{ znajomi: connections.incoming.length, skrzynki: 1 }}
+          badges={{ znajomi: connections.incoming.length, sklep: 1 }}
         />
       </div>
 

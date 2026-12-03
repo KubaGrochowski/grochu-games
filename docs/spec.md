@@ -158,6 +158,8 @@ Start: skin „Klasyczny groszek”, miny „Spokój” i „Radość”, jedna 
 
 ### 1.7 Ekonomia i skrzynki
 
+> Zakładka „Skrzynki” to teraz „Sklep” — patrz [sklep.md](sklep.md).
+
 **Waluta: Świetliki.** Za bitwę: suma punktów z rund (10/6/4/2/1) = Świetliki. Bonus +20 za wygraną, +10 pierwsza bitwa dnia, +5 rewanż. Limit dzienny 600. Ten sam skład: po 10 bitwach w dobie nagroda o połowę.
 
 **Skrzynki** (tylko za Świetliki, **bez prawdziwych pieniędzy**):

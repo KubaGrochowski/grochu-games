@@ -20,7 +20,7 @@ const ORDER = { common: 0, rare: 1, epic: 2, legendary: 3 };
  * Szafa (spec 1.3, 1.6): duży podgląd na kamyku, 6 slotów i przedmioty slotu.
  * Tap w posiadany = załóż / zdejmij (od razu zapis w bazie). Niezdobyty to tajemnica: sam kształt, bez nazwy i przymiarki.
  */
-export function Szafa({ active, show, goCrates }: { active: boolean; show: (t: string) => void; goCrates: () => void }) {
+export function Szafa({ active, show, goShop }: { active: boolean; show: (t: string) => void; goShop: () => void }) {
   const { look, equip } = useAuth();
   const [slot, setSlot] = useState<Slot>('skin');
   const [owned, setOwned] = useState<Set<string> | null>(null);
@@ -88,8 +88,8 @@ export function Szafa({ active, show, goCrates }: { active: boolean; show: (t: s
           {secret && (
             <>
               <span className="szafa__try">Zobaczysz, co to, gdy wypadnie ze skrzynki</span>
-              <Button size="sm" onClick={goCrates}>
-                Do skrzynek
+              <Button size="sm" onClick={goShop}>
+                Do sklepu
               </Button>
             </>
           )}

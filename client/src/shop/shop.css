@@ -1,0 +1,344 @@
+/* ════ Sklep ════ */
+.shop {
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 8px 14px 22px;
+}
+.shop__head {
+  text-align: center;
+}
+.shop__date {
+  margin: 0;
+  font-size: clamp(21px, 7vw, 32px);
+  line-height: 1.15;
+  text-transform: uppercase;
+}
+.shop__refresh {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 0 0;
+  padding: 4px 12px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--bg-deep) 82%, transparent);
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--text);
+}
+.shop__refresh svg {
+  flex: none;
+  color: var(--firefly);
+}
+.shop__refresh b {
+  color: var(--firefly);
+  white-space: nowrap;
+}
+.shop__head + .crates__info {
+  margin-top: 14px;
+}
+.shop__body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 8px;
+}
+.shop__body.is-fresh {
+  animation: shop-fresh 600ms var(--ease-bounce);
+}
+@keyframes shop-fresh {
+  from { transform: scale(0.94); opacity: 0.2; }
+}
+.shop__retry {
+  margin-top: 10px;
+}
+.shop__calendar {
+  padding: 26px 12px 14px;
+}
+.shop__calendar .btn__label {
+  text-transform: uppercase;
+}
+.shop__note {
+  margin: 4px 0 0;
+  text-align: center;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+/* pasek dni */
+.gifts {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 -12px;
+  padding: 12px calc(50% - 50px) 14px; /* także pierwszy i ostatni dzień da się wyśrodkować */
+  list-style: none;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  touch-action: pan-x pan-y;
+  scrollbar-width: none;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.gifts::-webkit-scrollbar {
+  display: none;
+}
+.gift {
+  position: relative;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 76px;
+  min-height: 98px;
+  padding: 6px 4px;
+  border: 2px solid var(--ui-gray-2);
+  border-radius: 14px;
+  background: #fffdf4;
+  box-shadow: 0 3px 0 var(--ui-gray-2);
+  color: var(--ui-text);
+}
+.gift__day {
+  font-size: 13px;
+  font-weight: 800;
+}
+.gift__day b {
+  font-family: var(--font-display);
+  font-size: 15px;
+}
+.gift__reward {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 18px;
+  line-height: 1.1;
+}
+.gift__mark {
+  position: absolute;
+  top: -8px;
+  right: -6px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--ui-gray-2);
+  border-radius: 50%;
+  background: var(--ui-birch);
+  color: var(--ui-gray-3);
+}
+.gift__mark--ok {
+  border-color: var(--ui-forest-dark);
+  background: var(--ui-forest);
+  color: var(--ui-text-light);
+  animation: gift-ok 420ms var(--ease-bounce);
+}
+@keyframes gift-ok {
+  from { transform: scale(0); }
+}
+.gift--claimed {
+  background: var(--ui-gray-1);
+}
+.gift--claimed .gift__reward {
+  opacity: 0.55;
+}
+.gift--missed {
+  background: var(--ui-gray-1);
+  color: var(--ui-gray-3);
+}
+.gift--missed .gift__reward {
+  opacity: 0.4;
+  filter: grayscale(1);
+}
+.gift--missed::after {
+  content: '';
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  top: 50%;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--ui-gray-3);
+  transform: rotate(-48deg);
+}
+.gift[data-today] {
+  width: 100px;
+  min-height: 122px;
+}
+.gift[data-today] .gift__reward {
+  font-size: 24px;
+}
+.gift--today {
+  border: 3px solid var(--ui-forest);
+  box-shadow: 0 4px 0 var(--ui-forest-dark);
+  animation: gift-pulse 1.8s var(--ease-soft) infinite;
+}
+/* poświata zmienia samą przezroczystość — tanio dla telefonu */
+.gift--today::before {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border-radius: 14px;
+  box-shadow: 0 0 16px 5px var(--firefly);
+  animation: gift-glow 1.8s var(--ease-soft) infinite;
+  pointer-events: none;
+}
+@keyframes gift-pulse {
+  50% { transform: scale(1.04); }
+}
+@keyframes gift-glow {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 0.9; }
+}
+.gift--claimed[data-today] {
+  animation: gift-open 520ms var(--ease-bounce);
+}
+@keyframes gift-open {
+  0% { transform: perspective(300px) scale(1.04); }
+  35% { transform: perspective(300px) scale(1.16) rotateX(60deg); }
+  100% { transform: perspective(300px); }
+}
+
+/* lecące nagrody i rozbłysk — nad całą aplikacją */
+.shopfx {
+  position: fixed;
+  inset: 0;
+  z-index: 28;
+  overflow: hidden;
+  pointer-events: none;
+}
+.shopfx .particle-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.shopfx__fly {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  margin: -30px;
+}
+.shopfx__flash {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 45%, var(--glow), transparent 70%);
+  opacity: 0;
+  animation: shop-flash 900ms ease-out;
+}
+@keyframes shop-flash {
+  0% { opacity: 0; }
+  20% { opacity: 0.85; }
+  100% { opacity: 0; }
+}
+
+/* ════ Panel admina: prezenty ════ */
+.adm {
+  height: 100%;
+  overflow-y: auto;
+  padding: calc(12px + var(--safe-top)) 14px calc(24px + var(--safe-bottom));
+}
+.adm__in {
+  max-width: 520px;
+  margin: 0 auto;
+}
+.adm__list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.adm__row {
+  border: 2px solid var(--ui-gray-1);
+  border-radius: 12px;
+  background: #fffdf4;
+}
+.adm__row.is-open {
+  border-color: var(--ui-forest);
+}
+.adm__day {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-height: 48px;
+  padding: 6px 12px;
+  border: 0;
+  background: none;
+  color: var(--ui-text);
+  font: inherit;
+  font-weight: 800;
+  text-align: left;
+  cursor: pointer;
+}
+.adm__gift {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-display);
+  font-size: 18px;
+}
+.adm__gift--none {
+  font-family: inherit;
+  font-size: 13px;
+  color: var(--ui-gray-3);
+}
+.adm__form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 4px 12px 12px;
+}
+.adm__amount {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 800;
+}
+.adm__amount .input {
+  flex: 1;
+  padding-left: 14px;
+  font-size: 18px;
+}
+.adm__btns {
+  display: flex;
+  gap: 8px;
+}
+.adm__btns .btn {
+  flex: 1;
+}
+.adm__err {
+  margin: 0;
+  color: var(--ui-berry);
+  font-weight: 800;
+}
+
+/* katalog: sklep z podmienioną godziną */
+.shopdemo {
+  border: 2px dashed var(--mist);
+  border-radius: 20px;
+  padding: 10px 0;
+}
+.shopdemo__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 12px 10px;
+}
+.shopdemo__bar input {
+  min-height: 40px;
+  padding: 4px 10px;
+  border-radius: 10px;
+  font-size: 16px;
+}

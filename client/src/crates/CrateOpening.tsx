@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion, useAnimationControls, useIsPresent } from 'motion/react';
-import { CRATES, ITEMS_BY_ID, RARITY_LABELS, type CrateId, type CrateResult, type Rarity } from '@grochu/shared';
+import { CRATES, ITEMS_BY_ID, RARITY_LABELS, type CrateCounts, type CrateId, type CrateResult, type Rarity } from '@grochu/shared';
 import { Button } from '../ui/Button';
 import { ResourceCounter } from '../ui/ResourceCounter';
 import { FireflyIcon } from '../ui/icons';
@@ -24,15 +24,17 @@ const FLIES = 12;
 
 interface Props {
   crate: CrateId;
+  /** Zapas skrzynek po otwarciu. */
+  onCrates: (crates: CrateCounts) => void;
   onClose: () => void;
 }
 
 /**
- * Otwieranie skrzynki (spec 1.7). Zakup idzie od razu po wejściu — wynik jest w bazie, zanim
+ * Otwieranie skrzynki (spec 1.7). Otwarcie (zużycie skrzynki z zapasu) idzie od razu po wejściu — wynik jest w bazie, zanim
  * gracz stuknie w strąk, więc zamknięcie karty niczego nie zabiera. Jedna instancja = jedna skrzynka
  * (kolejna dostaje nowy `key`).
  */
-export function CrateOpening({ crate, onClose }: Props) {
+export function CrateOpening({ crate, onCrates, onClose }: Props) {
   const { profile, patchProfile } = useAuth();
   const reduced = useReducedMotion();
   /** false = trwa zamykanie; gasnąca nakładka nie może już łapać dotyku. */
@@ -51,14 +53,17 @@ export function CrateOpening({ crate, onClose }: Props) {
   const shake = useAnimationControls();
   const patch = useRef(patchProfile);
   patch.current = patchProfile;
+  const crates = useRef(onCrates);
+  crates.current = onCrates;
   const started = useRef(false);
 
-  const buy = useCallback(async () => {
+  const open = useCallback(async () => {
     setError(null);
     try {
       const r = await rpc<CrateResult>('open_crate', { p_crate: crate, p_open: openId });
       // zwrot za duplikat dolicza się dopiero w animacji — nie zdradzaj wyniku
       patch.current({ swietliki: r.balance - r.refund, pity_counter: r.pityCounter });
+      crates.current(r.crates);
       setResult(r);
     } catch (e) {
       setError((e as Error).message);
@@ -68,14 +73,14 @@ export function CrateOpening({ crate, onClose }: Props) {
   useEffect(() => {
     if (started.current) return; // StrictMode odpala efekt dwa razy
     started.current = true;
-    void buy();
-  }, [buy]);
+    void open();
+  }, [open]);
 
   // ekran zniknął przed końcem animacji (np. zaczęła się bitwa) → dolicz resztę salda
   const resultRef = useRef<CrateResult | null>(null);
   resultRef.current = result;
   const settled = useRef(false);
-  /** Dolicza zwrot do licznika — raz, i zawsze przed zakupem następnej skrzynki (inaczej stare saldo nadpisałoby nowe). */
+  /** Dolicza zwrot do licznika — raz, i zawsze przed otwarciem następnej skrzynki (inaczej stare saldo nadpisałoby nowe). */
   const settle = useCallback(() => {
     const r = resultRef.current;
     if (!r || settled.current) return;
@@ -255,7 +260,7 @@ export function CrateOpening({ crate, onClose }: Props) {
           <>
             <p className="crateopen__hint">{error}</p>
             <div className="crateopen__btns">
-              <Button onClick={() => void buy()}>Spróbuj ponownie</Button>
+              <Button onClick={() => void open()}>Spróbuj ponownie</Button>
               <Button variant="light" onClick={onClose}>
                 Zamknij
               </Button>
