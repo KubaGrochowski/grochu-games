@@ -21,7 +21,7 @@ Webowa gra multiplayer (2–5 osób): pojedynki znajomych w losowe minigry, 5 ru
 - Nagłówki/przyciski/liczby: Baloo 2 800 (token `--font-display`; ma wszystkie polskie znaki); tekst: Nunito 700/800; liczby `tabular-nums`.
 - Respektuj `prefers-reduced-motion` (hook `useReducedMotion` w `client/src/lib/motion.ts`).
 - Groszek to oryginalna postać — nie upodabniaj do istniejących postaci z gier. Żadnych grafik/logotypów z innych gier.
-- Ekran stały: bez przybliżania palcami (`client/src/lib/noZoom.ts` + viewport + `touch-action` w `base.css`).
+- Ekran stały: bez przybliżania palcami i bez przesuwania strony (`client/src/lib/noZoom.ts` + viewport + `base.css`: `body` jest `fixed`, przewija się `#root` i listy — nie `window`).
 - Waluta, inventory, skrzynki — tylko serwer (RLS: klient tylko czyta). Losowanie skrzynek kryptograficznym RNG na serwerze.
 
 ## Postęp (sekcja 1.11 specu)
