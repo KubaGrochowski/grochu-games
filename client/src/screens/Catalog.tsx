@@ -16,6 +16,7 @@ import { Pea } from '../pea/Pea';
 import { PeaShowcase } from './PeaShowcase';
 import { FireflyIcon, GearIcon, LinkIcon, SearchIcon, SoundIcon, SwordsIcon } from '../ui/icons';
 import { sfx } from '../lib/sfx';
+import { LoadingDemo } from './loading/LoadingDemo';
 import { useAuth } from '../auth/useAuth';
 import { useConnections } from '../social/useConnections';
 import { GAMES, type GameId } from '@grochu/shared';
@@ -326,6 +327,10 @@ export function Catalog() {
               <div className="progress__fill" style={{ width: `${((swietliki % 100) / 100) * 100}%` }} />
             </div>
           </Panel>
+        </Section>
+
+        <Section title="Ekran ładowania">
+          <LoadingDemo />
         </Section>
 
         <Section title="Karty przedmiotów">

@@ -5,7 +5,7 @@ import { Panel } from '../ui/Panel';
 import { Button } from '../ui/Button';
 import { sfx } from '../lib/sfx';
 
-const EMOTES = Object.keys(EMOTE_LABELS) as Exclude<PeaEmote, 'sleep'>[];
+const EMOTES = Object.keys(EMOTE_LABELS) as Exclude<PeaEmote, 'sleep' | 'strain'>[];
 const ACC_SLOTS: Exclude<Slot, 'skin' | 'emote'>[] = ['eyes', 'head', 'face', 'back'];
 
 function Chip({ active, onClick, children }: { active: boolean; onClick: () => void; children: string }) {
@@ -56,7 +56,7 @@ export function PeaShowcase() {
           replayKey={replay}
           gaze={{ x: gaze, y: 0 }}
           special={special}
-          title={`Groszek — mina: ${emote === 'sleep' ? 'Sen' : EMOTE_LABELS[emote]}`}
+          title={`Groszek — mina: ${emote === 'sleep' || emote === 'strain' ? 'Sen' : EMOTE_LABELS[emote]}`}
           onClick={() => {
             sfx.play('pop');
             randomEmote();

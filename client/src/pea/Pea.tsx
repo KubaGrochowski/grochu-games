@@ -8,9 +8,9 @@ import { ItemArt } from '../ui/ItemArt';
 import { useReducedMotion } from '../lib/motion';
 import './pea.css';
 
-export type PeaEmote = 'calm' | 'happy' | 'sad' | 'smug' | 'angry' | 'shocked' | 'sleep';
+export type PeaEmote = 'calm' | 'happy' | 'sad' | 'smug' | 'angry' | 'shocked' | 'sleep' | 'strain';
 
-export const EMOTE_LABELS: Record<Exclude<PeaEmote, 'sleep'>, string> = {
+export const EMOTE_LABELS: Record<Exclude<PeaEmote, 'sleep' | 'strain'>, string> = {
   calm: 'Spokój',
   happy: 'Radość',
   sad: 'Smutek',
@@ -59,6 +59,7 @@ const EYES_FOR: Record<PeaEmote, [EyeShapeName, EyeShapeName]> = {
   angry: ['angry', 'angry'],
   shocked: ['shocked', 'shocked'],
   sleep: ['sleep', 'sleep'],
+  strain: ['happy', 'happy'], // zaciśnięte z wysiłku (ekran ładowania)
 };
 
 const BLINKS: Record<PeaEmote, boolean> = {
@@ -69,6 +70,7 @@ const BLINKS: Record<PeaEmote, boolean> = {
   angry: true,
   shocked: false,
   sleep: false,
+  strain: false,
 };
 
 const GLOW: Record<PeaEmote, number> = {
@@ -79,6 +81,7 @@ const GLOW: Record<PeaEmote, number> = {
   angry: 0.7,
   shocked: 0.6,
   sleep: 0.12,
+  strain: 0.5,
 };
 
 const REST = { x: 0, y: 0, rotate: 0, scaleX: 1, scaleY: 1 };
@@ -256,8 +259,8 @@ export function Pea({
 
           {/* nóżki */}
           <g stroke="#0E0D12" strokeWidth={2} strokeLinecap="round" fill="none">
-            <path d="M43.5 90 L42.5 108 L39 108.6" />
-            <path d="M56.5 90 L57.5 108 L61 108.6" />
+            <path data-part="leg-l" d="M43.5 90 L42.5 108 L39 108.6" />
+            <path data-part="leg-r" d="M56.5 90 L57.5 108 L61 108.6" />
           </g>
 
           {/* wąs grochu */}

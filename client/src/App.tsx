@@ -1,12 +1,15 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import { AnimatePresence } from 'motion/react';
 import type { GameId } from '@grochu/shared';
 import { GameBackground } from './world/GameBackground';
 import { setWorldCalm } from './world/calm';
 import { Home, pageFromHash } from './screens/home/Home';
 import { InviteAccept } from './screens/InviteAccept';
-import { AuthProvider } from './auth/useAuth';
+import { AuthProvider, useAuth } from './auth/useAuth';
 import { AuthGate } from './auth/AuthGate';
-import { ConnectionsProvider } from './social/useConnections';
+import { ConnectionsProvider, useConnections } from './social/useConnections';
+import { reportBoot, useAppBoot } from './lib/boot';
+import { LoadingScreen } from './screens/loading/LoadingScreen';
 import { PresenceProvider, usePresence } from './social/usePresence';
 import { BattleProvider, useBattle } from './battle/useBattle';
 import { BattleScreen } from './battle/BattleScreen';
@@ -63,6 +66,64 @@ function StatusSync({ hash }: { hash: string }) {
   return null;
 }
 
+/** Zgłasza ekranowi ładowania, co już działa: kanał na żywo, lista znajomych, trwająca bitwa. */
+function BootReport() {
+  const { connected } = usePresence();
+  const { loading, error, reload } = useConnections();
+  const { inBattle } = useBattle();
+  useEffect(
+    () => reportBoot({ realtime: connected, friends: !loading && !error, inBattle, reload: () => void reload() }),
+    [connected, loading, error, inBattle, reload],
+  );
+  return null;
+}
+
+/**
+ * Ekran ładowania na wierzchu, a pod nim aplikacja łączy się z bazą. Sam ogródek powstaje dopiero,
+ * gdy strąk się zamknie (`open`) — nie zabiera klatek animacji — i chwilę później ładowanie znika.
+ */
+function Boot({ hash }: { hash: string }) {
+  const boot = useAppBoot();
+  const { look } = useAuth();
+  const [open, setOpen] = useState(false);
+  const [curtain, setCurtain] = useState(true);
+  const done = useCallback(() => setOpen(true), []);
+
+  useEffect(() => {
+    if (boot.inBattle) setOpen(true);
+  }, [boot.inBattle]);
+  useEffect(() => {
+    if (!open) return;
+    const t = window.setTimeout(() => setCurtain(false), 60);
+    return () => window.clearTimeout(t);
+  }, [open]);
+
+  return (
+    <>
+      {open && <GameBackground />}
+      <AuthGate hold={!open}>
+        <ConnectionsProvider>
+          <PresenceProvider>
+            <BattleProvider>
+              <BootReport />
+              <StatusSync hash={hash} />
+              {open && (
+                <>
+                  <Screen hash={hash} />
+                  <ChallengeModal />
+                </>
+              )}
+            </BattleProvider>
+          </PresenceProvider>
+        </ConnectionsProvider>
+      </AuthGate>
+      <AnimatePresence>
+        {curtain && <LoadingScreen key="load" progress={boot.progress} status={boot.status} onRetry={boot.retry} onDone={done} look={look} />}
+      </AnimatePresence>
+    </>
+  );
+}
+
 /**
  * Routing po hashu:
  * - `#/`, `#/skrzynki`, `#/szafa`, `#/znajomi`, `#/ranking` — ekran główny (strony przewijane palcem)
@@ -86,18 +147,7 @@ export function App() {
 
   return (
     <AuthProvider>
-      <GameBackground />
-      <AuthGate>
-        <ConnectionsProvider>
-          <PresenceProvider>
-            <BattleProvider>
-              <StatusSync hash={hash} />
-              <Screen hash={hash} />
-              <ChallengeModal />
-            </BattleProvider>
-          </PresenceProvider>
-        </ConnectionsProvider>
-      </AuthGate>
+      <Boot hash={hash} />
     </AuthProvider>
   );
 }

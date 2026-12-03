@@ -36,6 +36,8 @@ interface AuthState {
   signOut: () => Promise<void>;
   createProfile: (nick: string) => Promise<void>;
   refresh: () => Promise<void>;
+  /** Od początku: sesja i profil (po błędzie sieci przy starcie). */
+  retry: () => void;
   /** Saldo / licznik gwarancji zwrócone przez bazę — do licznika bez ponownego pobierania profilu. */
   patchProfile: (p: Partial<Pick<Profile, 'swietliki' | 'pity_counter'>>) => void;
 }
@@ -93,6 +95,9 @@ export function authErrorMessage(e: unknown): string {
   return msg;
 }
 
+/** Brak sieci (a nie odpowiedź serwera z błędem). */
+export const isNetworkError = (msg: string | null) => /failed to fetch|fetch failed|load failed|networkerror|network request/i.test(msg ?? '');
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(DEMO ? ({ user: { id: DEMO_ME.id } } as Session) : null);
   const [profile, setProfile] = useState<Profile | null>(DEMO ? DEMO_ME : null);
@@ -132,12 +137,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setStatus(p.data ? 'ready' : 'no-profile');
   }, []);
 
+  const start = useCallback(async () => {
+    if (!supabase || DEMO) return;
+    try {
+      const { data, error: e } = await supabase.auth.getSession();
+      // wygasły token i brak sieci: to nie jest wylogowanie
+      if (e?.name === 'AuthRetryableFetchError') throw e;
+      setSession(data.session);
+      await loadProfile(data.session);
+    } catch {
+      setError('Failed to fetch');
+      setStatus('error');
+    }
+  }, [loadProfile]);
+
+  const retry = useCallback(() => {
+    setStatus('loading');
+    void start();
+  }, [start]);
+
   useEffect(() => {
     if (!supabase || DEMO) return;
-    void supabase.auth.getSession().then(({ data }) => {
-      setSession(data.session);
-      void loadProfile(data.session);
-    });
+    void start();
     const { data: sub } = supabase.auth.onAuthStateChange((event, s) => {
       setSession(s);
       // odśwież profil tylko przy zmianie użytkownika — nie przy odświeżeniu tokenu
@@ -146,7 +167,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     });
     return () => sub.subscription.unsubscribe();
-  }, [loadProfile]);
+  }, [loadProfile, start]);
 
   const [lookRev, setLookRev] = useState(0);
   const equipSeq = useRef(0);
@@ -214,6 +235,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await loadProfile(session);
     },
     refresh: () => loadProfile(session),
+    retry,
     patchProfile: (p) => setProfile((old) => (old ? { ...old, ...p } : old)),
   };
 

@@ -66,9 +66,10 @@ function CreateProfile() {
 }
 
 /** Bramka: konfiguracja → sesja → profil → aplikacja. */
-export function AuthGate({ children }: { children: ReactNode }) {
+export function AuthGate({ children, hold }: { children: ReactNode; /** Trwa ekran ładowania — nie pokazuj pod nim formularzy. */ hold?: boolean }) {
   const { status, error, refresh, signOut } = useAuth();
 
+  if (hold && status !== 'ready') return null;
   if (status === 'no-config') {
     return (
       <Shell>

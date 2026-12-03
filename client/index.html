@@ -15,13 +15,25 @@
     <title>Grochu Games</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <!-- media=print: fonty nie wstrzymują pierwszego obrazu (patrz assets.manifest.ts) -->
     <link
+      id="fonts"
+      media="print"
+      onload="this.media = 'all'"
       href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@800&family=Nunito:wght@700;800;900&display=swap"
       rel="stylesheet"
     />
+    <style>
+      html { background: #1c1b24; }
+      .splash { position: fixed; left: 50%; top: 54%; width: min(92vw, 450px); transform: translate(-50%, -50%); animation: splash 1.2s ease-in-out infinite alternate; }
+      @keyframes splash { from { opacity: 0.35; } to { opacity: 0.8; } }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <!-- zanim wczyta się kod: zamknięty strąk w tym samym miejscu co na ekranie ładowania -->
+    <div id="root">
+      <svg class="splash" viewBox="0 0 360 60" aria-hidden="true"><path d="M14 30C30 6 70 6 180 6s150 0 168 22C330 54 290 54 180 54S30 54 14 30Z" fill="#4f7a34" stroke="#0e0d12" stroke-width="3" /></svg>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
