@@ -167,7 +167,7 @@
   width: min(400px, 100%);
 }
 .picker__list {
-  max-height: min(50dvh, 340px);
+  max-height: min(34dvh, 300px);
   overflow-y: auto;
   overscroll-behavior: contain;
 }
@@ -189,6 +189,38 @@
 }
 .picker .fpanel__empty-text {
   font-size: 15px;
+}
+.picker__bots {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 2px solid var(--ui-gray-1);
+}
+.picker__bots-title {
+  margin: 0 0 8px;
+  font-size: 16px;
+  text-align: center;
+}
+.picker__levels {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.picker__bot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 8px 4px 6px;
+  border: 2px solid var(--ui-gray-2);
+  border-radius: 12px;
+  background: var(--ui-birch-mid);
+  color: var(--ui-text);
+  font: 800 15px var(--font-display);
+  cursor: pointer;
+}
+.picker__bot:active {
+  border-color: var(--ui-forest);
+  background: #e3eecd;
 }
 .picker__actions .btn {
   padding-inline: 8px;

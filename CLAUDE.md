@@ -75,6 +75,8 @@ Baza: `supabase/migrations/0010_tweaks.sql` (ponowne uruchomienie 0005/0007/0008
 - Lobby: tylko wkurzony groszek gracza (jego własny wygląd, `Mascot.tsx`) i przycisk BATTLE. Aktywni znajomi dopiero po kliknięciu, w okienku `BattlePicker.tsx` (bez offline; zaproszenia do znajomych są na stronie Znajomi).
 - Ikony zakładek: własne, kolorowe SVG w `client/src/ui/NavIcons.tsx` (siatka 48×48); jednokolorowe ikony przycisków zostają w `ui/icons.tsx`.
 
+- Gra z botem (Łatwy / Średni / Trudny, w okienku po BATTLE): `client/src/battle/bot.ts`, w całości u gracza (`BattleState.bot`), NIC nie idzie do bazy — dlatego nie ma jej w rankingu, historii ani bilansu i nie daje Świetlików. Siła botów: tabela `SCORES`; nowa minigra musi tam dostać zakresy.
+
 ### Minigry i płynność (baza: `supabase/migrations/0011_games.sql`; ponowne 0004 cofa → potem 0006 i 0011)
 - Każda gra trwa do końca paska czasu, nigdy krócej. Refleks: próby do końca czasu, wynik = średnia. „Ile ich?”: najwyżej 10 świetlików, rundy do końca czasu, wynik = ile trafionych (więcej = lepiej).
 - Ładowanie minigry (opis + pasek przed 3-2-1) trwa 8 s: `0012_loading.sql` (ponowne 0004 cofa) i `TIMING.instructionsMs`.

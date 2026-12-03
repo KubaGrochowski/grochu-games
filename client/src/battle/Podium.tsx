@@ -9,6 +9,7 @@ import { equippedEmote } from '../pea/emote';
 import { sfx } from '../lib/sfx';
 import { useReducedMotion } from '../lib/motion';
 import { useBattle } from './useBattle';
+import { BOTS } from './bot';
 import { useServerNow } from './useNow';
 import { TIMING, type BattlePlayer, type BattleState, type Reward } from './types';
 
@@ -115,7 +116,7 @@ export function Podium({ b, myId }: { b: BattleState; myId: string }) {
     .sort((a, c) => (a.place ?? 9) - (c.place ?? 9) || c.points - a.points);
   const me = b.players.find((p) => p.id === myId);
   const stayers = b.players.filter((p) => p.status === 'accepted');
-  const expired = !!b.finishedAt && now > b.finishedAt + TIMING.rematchMs;
+  const expired = !b.bot && !!b.finishedAt && now > b.finishedAt + TIMING.rematchMs;
   const gone = stayers.filter((p) => p.rematchVote === false);
   const possible = stayers.length - gone.length >= 2 && !expired && me?.status === 'accepted';
   const voted = me?.rematchVote === true;
@@ -147,10 +148,12 @@ export function Podium({ b, myId }: { b: BattleState; myId: string }) {
       )}
 
       <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: reduced ? 0.2 : 2 }}>
-        <Panel title="Nagroda" pop={false}>
-          {me?.reward ? <RewardBox r={me.reward} /> : <p className="reward__note">Liczę Świetliki…</p>}
+        <Panel title={b.bot ? 'Trening' : 'Nagroda'} pop={false}>
+          {b.bot ? (
+            <p className="reward__note">Bot: {BOTS[b.bot].label.toLowerCase()}. Bitwa z botem nie liczy się do rankingu i nie daje Świetlików.</p>
+          ) : me?.reward ? <RewardBox r={me.reward} /> : <p className="reward__note">Liczę Świetliki…</p>}
 
-          <div className="rematch">
+          {!b.bot && <div className="rematch">
             <div className="rematch__peas">
               {stayers.map((p) => (
                 <span
@@ -176,7 +179,7 @@ export function Podium({ b, myId }: { b: BattleState; myId: string }) {
                     ? 'Czekam, aż reszta kliknie „Rewanż”…'
                     : 'Rewanż ruszy, gdy wszyscy klikną.'}
             </p>
-          </div>
+          </div>}
 
           <div className="bfinal__actions">
             <Button variant="light" onClick={goHome}>

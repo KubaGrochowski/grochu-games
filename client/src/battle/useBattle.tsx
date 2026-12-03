@@ -5,7 +5,8 @@ import { rpc as call } from '../lib/rpc';
 import { useAuth } from '../auth/useAuth';
 import { resetClock, serverNow, syncClock, toLocal } from './clock';
 import { onDemoChange } from './demoEngine';
-import type { BattlePlayer, BattleState } from './types';
+import { emoteToBot, newBotBattle, submitToBot, tickBot } from './bot';
+import type { BattlePlayer, BattleState, BotLevel } from './types';
 
 interface BattleCtx {
   battle: BattleState | null;
@@ -17,6 +18,8 @@ interface BattleCtx {
   /** Gram (albo oglądam wyniki zakończonej bitwy) — pokaż ekran bitwy. */
   inBattle: boolean;
   invite: (ids: string[]) => Promise<void>;
+  /** Trening z botem — od razu, bez zaproszeń i bez bazy. */
+  playBot: (level: BotLevel) => void;
   respond: (accept: boolean) => Promise<void>;
   startNow: () => Promise<void>;
   leave: () => Promise<void>;
@@ -33,6 +36,9 @@ interface BattleCtx {
 
 const Ctx = createContext<BattleCtx | null>(null);
 
+/** Trwa gra z botem — wieści z bazy nie mogą jej przerwać. */
+const botRunning = (b: BattleState | null) => !!b?.bot && b.status === 'playing';
+
 /**
  * Bitwy przez funkcje w bazie (0004_battles.sql). Baza jest sędzią; klient:
  * - słucha zmian przez Supabase Realtime (+ zapasowe odpytywanie co 4 s),
@@ -40,7 +46,7 @@ const Ctx = createContext<BattleCtx | null>(null);
  * - przelicza czasy z zegara bazy na lokalny (`clock.ts`).
  */
 export function BattleProvider({ children }: { children: ReactNode }) {
-  const { session, refresh } = useAuth();
+  const { session, refresh, profile, look } = useAuth();
   const uid = session?.user.id;
   const refreshRef = useRef(refresh);
   refreshRef.current = refresh;
@@ -61,7 +67,7 @@ export function BattleProvider({ children }: { children: ReactNode }) {
     try {
       const s = await call<BattleState>('battle_state', { p_battle: id });
       // spóźniona odpowiedź o starej bitwie nie cofa nas z rewanżu
-      setBattle((prev) => (prev && prev.rematchOf === s.id ? prev : s));
+      setBattle((prev) => (botRunning(prev) || (prev && prev.rematchOf === s.id) ? prev : s));
     } catch {
       /* bitwa zniknęła albo brak dostępu */
     } finally {
@@ -73,6 +79,7 @@ export function BattleProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const lookForActive = useCallback(async () => {
+    if (botRunning(battleRef.current)) return;
     try {
       const id = await call<string | null>('my_active_battle');
       const cur = battleRef.current;
@@ -89,7 +96,7 @@ export function BattleProvider({ children }: { children: ReactNode }) {
     else void syncClock(() => call<number>('server_now'));
     void lookForActive();
 
-    if (DEMO) return onDemoChange(() => void lookForActive().then(() => battleRef.current && load(battleRef.current.id)));
+    if (DEMO) return onDemoChange(() => void lookForActive().then(() => (battleRef.current && !battleRef.current.bot ? load(battleRef.current.id) : undefined)));
     if (!supabase) return;
     const ch = supabase
       .channel(`battle-invites:${uid}`)
@@ -109,7 +116,15 @@ export function BattleProvider({ children }: { children: ReactNode }) {
   }, [uid, load, lookForActive]);
 
   // zakończona bitwa też jest „żywa” (głosy na rewanż), dopóki gracz jej nie zamknie
-  const active = battle && battle.status !== 'cancelled' ? battle.id : null;
+  const active = battle && !battle.bot && battle.status !== 'cancelled' ? battle.id : null;
+
+  // bitwa z botem: sędzią jest ten zegar, nie baza
+  const botId = battle?.bot ? battle.id : null;
+  useEffect(() => {
+    if (!botId) return;
+    const iv = window.setInterval(() => setBattle((b) => (b?.bot ? tickBot(b, serverNow()) : b)), 200);
+    return () => window.clearInterval(iv);
+  }, [botId]);
 
   // rewanż ruszył → przejdź do nowej bitwy
   useEffect(() => {
@@ -117,7 +132,7 @@ export function BattleProvider({ children }: { children: ReactNode }) {
   }, [battle?.rematchId, load]);
 
   // koniec bitwy → odśwież saldo Świetlików (liczy je baza)
-  const finishedId = battle?.status === 'finished' ? battle.id : null;
+  const finishedId = battle?.status === 'finished' && !battle.bot ? battle.id : null;
   useEffect(() => {
     if (finishedId) void refreshRef.current();
   }, [finishedId]);
@@ -183,6 +198,9 @@ export function BattleProvider({ children }: { children: ReactNode }) {
   const value = useMemo<BattleCtx>(() => {
     const st = battle?.status;
     const isHost = !!battle && battle.hostId === uid;
+    const playBot = (level: BotLevel) => {
+      if (uid && profile) setBattle(newBotBattle({ id: uid, nick: profile.nick, tag: profile.tag, look }, level, serverNow()));
+    };
     return {
       battle,
       me,
@@ -190,6 +208,7 @@ export function BattleProvider({ children }: { children: ReactNode }) {
       hosting: st === 'inviting' && isHost,
       inBattle: (st === 'playing' || st === 'finished') && (me?.status === 'accepted' || me?.status === 'left'),
       invite: (ids) => run('create_battle', { p_invitees: ids }),
+      playBot,
       respond: async (accept) => {
         if (!battle) return;
         try {
@@ -205,27 +224,35 @@ export function BattleProvider({ children }: { children: ReactNode }) {
         if (!battle) return;
         const id = battle.id;
         setBattle(null);
+        if (battle.bot) return;
         await call('leave_battle', { p_battle: id }).catch(() => undefined);
       },
       submit: async (round, score) => {
-        if (battle) await run('submit_score', { p_battle: battle.id, p_round: round, p_score: score });
+        if (battle?.bot) setBattle((b) => (b?.id === battle.id ? submitToBot(b, round, score, serverNow()) : b));
+        else if (battle) await run('submit_score', { p_battle: battle.id, p_round: round, p_score: score });
       },
       rematch: async (yes) => {
-        if (battle) await run('request_rematch', { p_battle: battle.id, p_yes: yes });
+        if (battle?.bot) {
+          if (yes) playBot(battle.bot);
+        } else if (battle) await run('request_rematch', { p_battle: battle.id, p_yes: yes });
       },
       showEmote: async (itemId) => {
         if (!battle) return;
+        if (battle.bot) {
+          setBattle((b) => (b?.id === battle.id ? emoteToBot(b, itemId, serverNow()) : b));
+          return;
+        }
         await call('show_emote', { p_battle: battle.id, p_item: itemId });
         await load(battle.id);
       },
       goHome: () => {
-        if (battle?.status === 'finished' && me?.status === 'accepted' && me.rematchVote == null && !battle.rematchId)
+        if (battle?.status === 'finished' && !battle.bot && me?.status === 'accepted' && me.rematchVote == null && !battle.rematchId)
           void call('request_rematch', { p_battle: battle.id, p_yes: false }).catch(() => undefined);
         setBattle(null);
       },
       dismiss: () => setBattle(null),
     };
-  }, [battle, me, uid, run, load]);
+  }, [battle, me, uid, profile, look, run, load]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

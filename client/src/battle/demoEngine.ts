@@ -6,7 +6,8 @@
 import { CRATES, DUPLICATE_REFUND, GAMES, ITEMS, PITY_LIMIT, WIN_REWARD, type CrateId, type GameId, type Rarity } from '@grochu/shared';
 import { DEMO_FRIENDS, DEMO_ME, demoForcedRarity, demoInventory, demoLook, demoWallet } from '../lib/demo';
 import { MINI_GAMES } from '../games';
-import { POINTS, TIMING, type BattlePlayer, type BattleRound, type BattleState } from './types';
+import { scoreRound } from './scoring';
+import { TIMING, type BattlePlayer, type BattleRound, type BattleState } from './types';
 
 let battle: BattleState | null = null;
 /** Zakończone bitwy demo — do rankingu, bilansu i historii. */
@@ -119,25 +120,7 @@ function startRematch() {
 
 function finalize(r: BattleRound) {
   if (!battle) return;
-  const dir = GAMES[r.gameId].scoreDirection;
-  for (const p of battle.players) {
-    if ((p.status === 'accepted' || p.status === 'left') && !r.scores.some((s) => s.userId === p.id))
-      r.scores.push({ userId: p.id, score: null, place: null, points: 0 });
-  }
-  const scored = r.scores.filter((s) => s.score != null);
-  const key = (s: { score: number | null }) => (dir === 'lower' ? s.score! : -s.score!);
-  for (const s of r.scores) {
-    if (s.score == null) {
-      s.place = scored.length + 1;
-      s.points = 0;
-    } else {
-      s.place = 1 + scored.filter((o) => key(o) < key(s)).length;
-      s.points = POINTS[s.place - 1] ?? 0;
-    }
-  }
-  r.scores.sort((a, b) => (a.place ?? 9) - (b.place ?? 9));
-  r.finalizedAt = Date.now();
-  for (const p of battle.players) p.points = battle.rounds.flatMap((x) => x.scores).filter((s) => s.userId === p.id).reduce((a, s) => a + s.points, 0);
+  scoreRound(r, battle.rounds, battle.players, Date.now());
   const active = battle.players.filter((p) => p.status === 'accepted').length;
   // boty czasem reagują miną
   const emotes = ITEMS.filter((i) => i.slot === 'emote');

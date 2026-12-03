@@ -5,6 +5,8 @@ import type { PeaLook } from '../pea/Pea';
 export type BattleStatus = 'inviting' | 'playing' | 'finished' | 'cancelled';
 export type BattlePlayerStatus = 'invited' | 'accepted' | 'declined' | 'left';
 
+export type BotLevel = 'easy' | 'medium' | 'hard';
+
 export interface BattlePlayer {
   id: string;
   nick: string;
@@ -51,6 +53,8 @@ export interface BattleRound {
 
 export interface BattleState {
   id: string;
+  /** Bitwa z botem (`bot.ts`): tylko u gracza, bez bazy, rankingu i Świetlików. */
+  bot?: BotLevel;
   status: BattleStatus;
   hostId: string;
   round: number;

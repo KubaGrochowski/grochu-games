@@ -5,6 +5,9 @@ import { Button } from '../../ui/Button';
 import { FriendRow, type FriendRowData } from '../../ui/FriendRow';
 import { SwordsIcon } from '../../ui/icons';
 import { Pea } from '../../pea/Pea';
+import { equippedEmote } from '../../pea/emote';
+import { BOTS, BOT_LEVELS } from '../../battle/bot';
+import type { BotLevel } from '../../battle/types';
 import { useConnections } from '../../social/useConnections';
 import { usePresence, type PresenceStatus } from '../../social/usePresence';
 
@@ -33,12 +36,14 @@ interface Props {
   covered: boolean;
   /** Wysyła wyzwanie; odrzucona obietnica = komunikat pokazany w okienku. */
   onSend: () => Promise<void>;
+  /** Trening z botem — rusza od razu. */
+  onBot: (level: BotLevel) => void;
   onManage: () => void;
   onClose: () => void;
 }
 
 /** Okienko po kliknięciu BATTLE: kto jest aktywny i z kim można zagrać. */
-export function BattlePicker({ rows, selected, onToggle, onCard, covered, onSend, onManage, onClose }: Props) {
+export function BattlePicker({ rows, selected, onToggle, onCard, covered, onSend, onBot, onManage, onClose }: Props) {
   const { loading } = useConnections();
   const [sending, setSending] = useState(false);
   const [note, setNote] = useState<string | null>(null);
@@ -90,12 +95,24 @@ export function BattlePicker({ rows, selected, onToggle, onCard, covered, onSend
             <p className="fpanel__empty-text">Ładuję…</p>
           ) : (
             <div className="picker__empty">
-              <Pea size={72} idle={false} emote={rows.length ? 'sleep' : 'sad'} />
+              <Pea size={56} idle={false} emote={rows.length ? 'sleep' : 'sad'} />
               <p className="fpanel__empty-text">
                 {rows.length ? 'Nikt ze znajomych nie jest teraz online.' : 'Nie masz jeszcze znajomych.'}
               </p>
             </div>
           )}
+          <section className="picker__bots" aria-label="Gra z botem">
+            <h3 className="picker__bots-title t-display">Albo zagraj z botem</h3>
+            <div className="picker__levels">
+              {BOT_LEVELS.map((id) => (
+                <button key={id} type="button" className="picker__bot" onClick={() => onBot(id)}>
+                  <Pea size={34} idle={false} look={BOTS[id].look} emote={equippedEmote(BOTS[id].look)} />
+                  <span>{BOTS[id].label}</span>
+                </button>
+              ))}
+            </div>
+            <p className="fpanel__hint">Bez rankingu i bez Świetlików</p>
+          </section>
           <div className="pcard__actions picker__actions">
             <Button variant="light" onClick={onClose}>
               Zamknij

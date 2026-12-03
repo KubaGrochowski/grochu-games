@@ -90,6 +90,11 @@ export function Polana({ active, show, goTo }: Props) {
                   setSelected([]);
                   show(`Wyzwanie wysłane: ${names.join(', ')}`);
                 }}
+                onBot={(level) => {
+                  sfx.play('ding');
+                  close();
+                  battle.playBot(level);
+                }}
                 onManage={() => {
                   close();
                   goTo('znajomi');
